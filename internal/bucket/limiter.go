@@ -58,3 +58,15 @@ func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Res
 		RetryAfterMs: retry,
 	}, nil
 }
+
+// Close releases the underlying Redis client.
+//
+// redis.UniversalClient already includes Close() in its interface, so this
+// is always safe for the concrete types returned by redis.NewClient and
+// redis.NewClusterClient.
+func (l *Limiter) Close() error {
+	if l.rdb == nil {
+		return nil
+	}
+	return l.rdb.Close()
+}

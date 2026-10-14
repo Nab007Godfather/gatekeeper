@@ -14,8 +14,10 @@ import (
 
 	"github.com/Nab007Godfather/gatekeeper/internal/bucket"
 	"github.com/Nab007Godfather/gatekeeper/internal/config"
+	"github.com/Nab007Godfather/gatekeeper/internal/ring"
 )
 
+// newTestServer wires a single-shard ShardedLimiter against miniredis.
 func newTestServer(t *testing.T) http.Handler {
 	t.Helper()
 	mr, err := miniredis.Run()
@@ -27,8 +29,15 @@ func newTestServer(t *testing.T) http.Handler {
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	t.Cleanup(func() { _ = rdb.Close() })
 
+	r := ring.New(50)
+	r.Add(mr.Addr())
+
+	sharded := bucket.NewSharded(r, map[string]*bucket.Limiter{
+		mr.Addr(): bucket.New(rdb),
+	})
+
 	h := &Handler{
-		Limiter: bucket.New(rdb),
+		Limiter: sharded,
 		Cfg: config.Config{
 			FailurePolicy: config.FailOpen,
 			DefaultCap:    2,
