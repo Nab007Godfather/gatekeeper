@@ -1,0 +1,89 @@
+version: '3.8'
+
+x-redis-common: &redis-common
+  image: redis:7-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "redis-cli", "ping"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+
+services:
+  redis-1:
+    <<: *redis-common
+    container_name: gatekeeper-redis-1
+    ports:
+      - "7001:6379"
+
+  redis-2:
+    <<: *redis-common
+    container_name: gatekeeper-redis-2
+    ports:
+      - "7002:6379"
+
+  redis-3:
+    <<: *redis-common
+    container_name: gatekeeper-redis-3
+    ports:
+      - "7003:6379"
+
+  gatekeeper-1:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: gatekeeper-1
+    depends_on:
+      redis-1: { condition: service_healthy }
+      redis-2: { condition: service_healthy }
+      redis-3: { condition: service_healthy }
+    environment:
+      HTTP_ADDR: ":8080"
+      REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
+      FAILURE_POLICY: "open"
+    ports:
+      - "8081:8080"
+
+  gatekeeper-2:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: gatekeeper-2
+    depends_on:
+      redis-1: { condition: service_healthy }
+      redis-2: { condition: service_healthy }
+      redis-3: { condition: service_healthy }
+    environment:
+      HTTP_ADDR: ":8080"
+      REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
+      FAILURE_POLICY: "open"
+    ports:
+      - "8082:8080"
+
+  gatekeeper-3:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: gatekeeper-3
+    depends_on:
+      redis-1: { condition: service_healthy }
+      redis-2: { condition: service_healthy }
+      redis-3: { condition: service_healthy }
+    environment:
+      HTTP_ADDR: ":8080"
+      REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
+      FAILURE_POLICY: "open"
+    ports:
+      - "8083:8080"
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: gatekeeper-prometheus
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - gatekeeper-1
+      - gatekeeper-2
+      - gatekeeper-3

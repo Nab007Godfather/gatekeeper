@@ -1,0 +1,12 @@
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: 'gatekeeper'
+    static_configs:
+      - targets:
+          - 'gatekeeper-1:8080'
+          - 'gatekeeper-2:8080'
+          - 'gatekeeper-3:8080'
+    metrics_path: '/metrics'

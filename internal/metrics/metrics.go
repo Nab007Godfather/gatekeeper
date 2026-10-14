@@ -1,0 +1,39 @@
+package metrics
+
+import (
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promauto"
+)
+
+var (
+	RequestsTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "gatekeeper_requests_total",
+		Help: "Total allow requests by decision.",
+	}, []string{"decision"}) // allowed | denied | error
+
+	RedisErrorsTotal = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "gatekeeper_redis_errors_total",
+		Help: "Redis errors while evaluating a bucket.",
+	})
+
+	FailOpenTotal = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "gatekeeper_failopen_total",
+		Help: "Requests allowed because Redis was unavailable and policy is fail-open.",
+	})
+
+	ScriptLatency = promauto.NewHistogram(prometheus.HistogramOpts{
+		Name:    "gatekeeper_script_seconds",
+		Help:    "Lua script round-trip latency.",
+		Buckets: prometheus.DefBuckets,
+	})
+
+	RedisErrorsByShard = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "gatekeeper_redis_errors_by_shard_total",
+		Help: "Redis errors by shard address.",
+	}, []string{"shard"})
+
+	ShardRoutedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "gatekeeper_shard_routed_total",
+		Help: "Keys routed per shard address.",
+	}, []string{"shard"})
+)

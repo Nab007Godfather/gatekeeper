@@ -1,0 +1,119 @@
+package api
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/Nab007Godfather/gatekeeper/internal/bucket"
+	"github.com/Nab007Godfather/gatekeeper/internal/config"
+	"github.com/Nab007Godfather/gatekeeper/internal/metrics"
+)
+
+type allowRequest struct {
+	Key  string `json:"key"`
+	Cost int64  `json:"cost"`
+}
+
+type allowResponse struct {
+	Allowed      bool  `json:"allowed"`
+	Remaining    int64 `json:"remaining"`
+	RetryAfterMs int64 `json:"retry_after_ms"`
+}
+
+type Handler struct {
+	Limiter *bucket.ShardedLimiter
+	Cfg     config.Config
+	Log     *slog.Logger
+}
+
+func (h *Handler) Routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /v1/allow", h.allow)
+	mux.HandleFunc("GET /healthz", h.health)
+	return mux
+}
+
+func (h *Handler) allow(w http.ResponseWriter, r *http.Request) {
+	// Body size guard.
+	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
+
+	var req allowRequest
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&req); err != nil {
+		metrics.RequestsTotal.WithLabelValues("error").Inc()
+		http.Error(w, "invalid json: "+err.Error(), http.StatusBadRequest)
+		return
+	}
+	if req.Cost == 0 {
+		req.Cost = 1
+	}
+	if req.Cost < 1 {
+		metrics.RequestsTotal.WithLabelValues("error").Inc()
+		http.Error(w, "cost must be >= 1", http.StatusBadRequest)
+		return
+	}
+
+	policy := bucket.Policy{
+		Capacity:     h.Cfg.DefaultCap,
+		RefillPerSec: h.Cfg.DefaultRefill,
+		TTL:          h.Cfg.DefaultTTL,
+	}
+
+	res, err := h.Limiter.Allow(r.Context(), req.Key, policy, req.Cost)
+	if err != nil {
+		metrics.RedisErrorsTotal.Inc()
+		if errors.Is(err, bucket.ErrInvalidRequest) {
+			metrics.RequestsTotal.WithLabelValues("error").Inc()
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		h.Log.Error("redis error", "err", err, "key", req.Key)
+		if h.Cfg.FailurePolicy == config.FailClosed {
+			metrics.RequestsTotal.WithLabelValues("error").Inc()
+			http.Error(w, "rate limiter unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		metrics.FailOpenTotal.Inc()
+		metrics.RequestsTotal.WithLabelValues("allowed").Inc()
+		writeJSON(w, http.StatusOK, allowResponse{Allowed: true})
+		return
+	}
+
+	if !res.Allowed {
+		metrics.RequestsTotal.WithLabelValues("denied").Inc()
+		if res.RetryAfterMs > 0 {
+			w.Header().Set("Retry-After", strconv.Itoa(int((res.RetryAfterMs+999)/1000)))
+		}
+		writeJSON(w, http.StatusTooManyRequests, allowResponse{
+			Allowed:      false,
+			Remaining:    res.Remaining,
+			RetryAfterMs: res.RetryAfterMs,
+		})
+		return
+	}
+
+	metrics.RequestsTotal.WithLabelValues("allowed").Inc()
+	writeJSON(w, http.StatusOK, allowResponse{
+		Allowed:      true,
+		Remaining:    res.Remaining,
+		RetryAfterMs: 0,
+	})
+}
+
+func (h *Handler) health(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{
+		"status": "ok",
+		"time":   time.Now().UTC().Format(time.RFC3339),
+	})
+}
+
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(v)
+}
