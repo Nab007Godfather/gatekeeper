@@ -2,27 +2,32 @@ package bucket
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"time"
 
 	"github.com/redis/go-redis/v9"
 )
 
-// Limiter evaluates token-bucket policies against a Redis node.
 type Limiter struct {
 	rdb    redis.UniversalClient
 	script *redis.Script
+	now    func() time.Time
 }
 
-// New builds a Limiter bound to a Redis client.
 func New(rdb redis.UniversalClient) *Limiter {
 	return &Limiter{
 		rdb:    rdb,
 		script: redis.NewScript(tokenBucketLua),
+		now:    time.Now,
 	}
 }
 
-// Allow checks + consumes n tokens for key under policy p.
+// WithClock overrides the clock source (useful in tests).
+func (l *Limiter) WithClock(now func() time.Time) *Limiter {
+	l.now = now
+	return l
+}
+
 func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Result, error) {
 	if err := ValidateKey(key); err != nil {
 		return Result{}, err
@@ -34,18 +39,19 @@ func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Res
 		return Result{}, fmt.Errorf("%w: cost must be > 0", ErrInvalidRequest)
 	}
 	if n > p.Capacity {
-		// Never allowed; short-circuit to avoid a wasted round trip.
 		return Result{Allowed: false, Remaining: p.Capacity, RetryAfterMs: -1}, nil
 	}
 
+	nowMs := l.now().UnixMilli()
+
 	raw, err := l.script.Run(ctx, l.rdb, []string{key},
-		p.Capacity, p.RefillPerSec, n, p.TTL.Milliseconds(),
+		p.Capacity, p.RefillPerSec, n, p.TTL.Milliseconds(), nowMs,
 	).Slice()
 	if err != nil {
 		return Result{}, err
 	}
 	if len(raw) != 3 {
-		return Result{}, errors.New("unexpected lua reply")
+		return Result{}, fmt.Errorf("unexpected lua reply len=%d: %v", len(raw), raw)
 	}
 
 	allowed, _ := raw[0].(int64)
@@ -59,11 +65,6 @@ func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Res
 	}, nil
 }
 
-// Close releases the underlying Redis client.
-//
-// redis.UniversalClient already includes Close() in its interface, so this
-// is always safe for the concrete types returned by redis.NewClient and
-// redis.NewClusterClient.
 func (l *Limiter) Close() error {
 	if l.rdb == nil {
 		return nil

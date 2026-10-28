@@ -17,7 +17,6 @@ import (
 	"github.com/Nab007Godfather/gatekeeper/internal/ring"
 )
 
-// newTestServer wires a single-shard ShardedLimiter against miniredis.
 func newTestServer(t *testing.T) http.Handler {
 	t.Helper()
 	mr, err := miniredis.Run()

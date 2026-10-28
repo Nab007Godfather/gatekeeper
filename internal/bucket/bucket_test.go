@@ -11,7 +11,25 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func newTestLimiter(t *testing.T) (*Limiter, *miniredis.Miniredis) {
+// clock allows tests to advance time deterministically.
+type clock struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func newClock() *clock { return &clock{t: time.Unix(1_700_000_000, 0)} }
+func (c *clock) Now() time.Time {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.t
+}
+func (c *clock) Advance(d time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.t = c.t.Add(d)
+}
+
+func newTestLimiter(t *testing.T) (*Limiter, *clock) {
 	t.Helper()
 	mr, err := miniredis.Run()
 	if err != nil {
@@ -19,7 +37,9 @@ func newTestLimiter(t *testing.T) (*Limiter, *miniredis.Miniredis) {
 	}
 	rdb := redis.NewClient(&redis.Options{Addr: mr.Addr()})
 	t.Cleanup(func() { _ = rdb.Close(); mr.Close() })
-	return New(rdb), mr
+
+	clk := newClock()
+	return New(rdb).WithClock(clk.Now), clk
 }
 
 func TestAllowUntilCapacity(t *testing.T) {
@@ -46,7 +66,7 @@ func TestAllowUntilCapacity(t *testing.T) {
 }
 
 func TestRefillOverTime(t *testing.T) {
-	l, mr := newTestLimiter(t)
+	l, clk := newTestLimiter(t)
 	ctx := context.Background()
 	p := Policy{Capacity: 1, RefillPerSec: 10, TTL: time.Minute}
 
@@ -57,8 +77,7 @@ func TestRefillOverTime(t *testing.T) {
 		t.Fatal("second should be denied")
 	}
 
-	// Advance Redis server clock by 200 ms -> ~2 tokens worth of refill.
-	mr.FastForward(200 * time.Millisecond)
+	clk.Advance(200 * time.Millisecond)
 
 	if res, _ := l.Allow(ctx, "k", p, 1); !res.Allowed {
 		t.Fatal("after refill should be allowed")
