@@ -1,3 +1,4 @@
+// Package ring implements a consistent hash ring with virtual nodes.
 package ring
 
 import (

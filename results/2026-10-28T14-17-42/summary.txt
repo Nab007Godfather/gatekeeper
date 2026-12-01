@@ -1,0 +1,39 @@
+=== GATEKEEPER Figures Run ===
+Hardware:  x86_64, 12 cores, 3.5Gi RAM
+Date:      2026-10-28T14:17:43Z
+Go:        go version go1.27.2 windows/amd64
+Note:      generator co-located with server; latency includes contention
+
+### Scenario: unique
+--- Run 1 ---
+mode=unique workers=100 duration=1m0s
+allowed=0 limited=0 errors=242798
+p50=21.8099ms p90=38.308ms p99=70.9628ms p99.9=207.4296ms
+
+--- Run 2 ---
+mode=unique workers=100 duration=1m0s
+allowed=0 limited=0 errors=282879
+p50=19.3843ms p90=31.5428ms p99=52.0145ms p99.9=127.9886ms
+
+--- Run 3 ---
+mode=unique workers=100 duration=1m0s
+allowed=0 limited=0 errors=266774
+p50=20.5772ms p90=33.4151ms p99=56.7274ms p99.9=125.5709ms
+
+### Scenario: hot
+--- Run 1 ---
+mode=hot workers=100 duration=1m0s
+allowed=0 limited=0 errors=270984
+p50=20.4587ms p90=33.0867ms p99=50.848ms p99.9=110.2456ms
+
+--- Run 2 ---
+mode=hot workers=100 duration=1m0s
+allowed=0 limited=0 errors=291729
+p50=19.1811ms p90=30.4823ms p99=47.5968ms p99.9=71.429ms
+
+--- Run 3 ---
+mode=hot workers=100 duration=1m0s
+allowed=0 limited=0 errors=302237
+p50=18.3285ms p90=29.988ms p99=46.3699ms p99.9=65.9031ms
+
+=== Done. Median of each metric across the 3 runs goes in README. ===

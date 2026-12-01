@@ -4,3 +4,4 @@ bin
 *.out
 coverage.txt
 README.md
+results

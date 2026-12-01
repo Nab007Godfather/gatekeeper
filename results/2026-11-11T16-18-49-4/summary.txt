@@ -1,0 +1,11 @@
+=== GATEKEEPER Open-Loop Figures Run ===
+Date:         2026-11-11T16:18:50Z
+Generator Go: go1.27.2 (container image)
+Rates:        50 100 200 400 800 1200 1600 2000 3000 4000 req/s
+Duration:     20s per run
+Repeats:      3
+Workers:      500
+p99 limit:    12 ms
+Network:      load generator and Gatekeeper share the Compose network
+Host:         x86_64, 12 cores,  RAM
+

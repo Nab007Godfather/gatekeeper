@@ -5,29 +5,25 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/Nab007Godfather/gatekeeper/internal/metrics"
 	"github.com/redis/go-redis/v9"
 )
 
+// Limiter evaluates token buckets on a single Redis instance.
 type Limiter struct {
 	rdb    redis.UniversalClient
 	script *redis.Script
-	now    func() time.Time
 }
 
+// New returns a Limiter that runs the token-bucket script on rdb.
 func New(rdb redis.UniversalClient) *Limiter {
 	return &Limiter{
 		rdb:    rdb,
 		script: redis.NewScript(tokenBucketLua),
-		now:    time.Now,
 	}
 }
 
-// WithClock overrides the clock source (useful in tests).
-func (l *Limiter) WithClock(now func() time.Time) *Limiter {
-	l.now = now
-	return l
-}
-
+// Allow atomically refills the bucket for key and tries to take n tokens.
 func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Result, error) {
 	if err := ValidateKey(key); err != nil {
 		return Result{}, err
@@ -42,11 +38,11 @@ func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Res
 		return Result{Allowed: false, Remaining: p.Capacity, RetryAfterMs: -1}, nil
 	}
 
-	nowMs := l.now().UnixMilli()
-
+	start := time.Now()
 	raw, err := l.script.Run(ctx, l.rdb, []string{key},
-		p.Capacity, p.RefillPerSec, n, p.TTL.Milliseconds(), nowMs,
+		p.Capacity, p.RefillPerSec, n, p.TTL.Milliseconds(),
 	).Slice()
+	metrics.ScriptLatency.Observe(time.Since(start).Seconds())
 	if err != nil {
 		return Result{}, err
 	}
@@ -54,9 +50,18 @@ func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Res
 		return Result{}, fmt.Errorf("unexpected lua reply len=%d: %v", len(raw), raw)
 	}
 
-	allowed, _ := raw[0].(int64)
-	remaining, _ := raw[1].(int64)
-	retry, _ := raw[2].(int64)
+	allowed, ok := raw[0].(int64)
+	if !ok {
+		return Result{}, fmt.Errorf("unexpected lua allowed value type %T", raw[0])
+	}
+	remaining, ok := raw[1].(int64)
+	if !ok {
+		return Result{}, fmt.Errorf("unexpected lua remaining value type %T", raw[1])
+	}
+	retry, ok := raw[2].(int64)
+	if !ok {
+		return Result{}, fmt.Errorf("unexpected lua retry_after value type %T", raw[2])
+	}
 
 	return Result{
 		Allowed:      allowed == 1,
@@ -65,6 +70,13 @@ func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Res
 	}, nil
 }
 
+// Preload loads the Lua script into Redis so the first requests hit EVALSHA
+// directly instead of each paying a NOSCRIPT miss plus a full EVAL.
+func (l *Limiter) Preload(ctx context.Context) error {
+	return l.script.Load(ctx, l.rdb).Err()
+}
+
+// Close closes the underlying Redis client.
 func (l *Limiter) Close() error {
 	if l.rdb == nil {
 		return nil

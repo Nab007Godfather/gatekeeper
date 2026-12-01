@@ -1,0 +1,91 @@
+=== GATEKEEPER native benchmark ===
+Date:      2026-12-01T13:18:19Z
+Host:      Linux 6.18.58.1-microsoft-standard-WSL2, 12 cores, 3.5Gi RAM
+Redis:     v=7.4.2 x3 (no persistence)
+Go:        go1.27.2
+Procs:     GOMAXPROCS gatekeeper=2 loadgen=4
+Load:      2000 virtual clients, 5000 req/s total, 30s x 3 per mode
+Policy:    fail-closed (a Redis error is a 503, never a silent allow)
+Note:      loadgen, gatekeeper and Redis share one host; client-side latency includes loadgen scheduling
+
+### Correctness (2000 requests over 3 nodes, capacity 100)
+Correctness check
+  targets:    http://127.0.0.1:8081 http://127.0.0.1:8082 http://127.0.0.1:8083
+  key:        correctness-1796131100-857
+  capacity:   100
+  concurrent: 2000 (parallel=100)
+  allowed:    100
+  limited:    1900
+  errors:     0
+  responses:  2000
+PASS
+
+### Warm-up (10s)
+result mode=unique clients=2000 rate_rps=5000.00 offered=50000 attempted=50000 dropped=0 completed=49966 errors=34 throughput_rps=4996.60 p50_ms=1.417 p90_ms=3.815 p99_ms=119.230 p999_ms=179.617 server_p50_ms=0.601 server_p99_ms=25.571 server_p999_ms=128.382
+error x34: HTTP 503 Service Unavailable
+
+### Scenario: unique
+--- Run 1/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.003s
+allowed=150000 limited=0 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+client-side: p50=1.245828ms p90=1.952986ms p99=4.252517ms p99.9=16.813819ms
+server-side: p50=0.543ms p90=0.788ms p99=1.882ms p99.9=6.249ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=1.246 p90_ms=1.953 p99_ms=4.253 p999_ms=16.814 server_p50_ms=0.543 server_p99_ms=1.882 server_p999_ms=6.249
+--- Run 2/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.003s
+allowed=28 limited=149972 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+client-side: p50=1.31248ms p90=2.156627ms p99=10.248642ms p99.9=45.746234ms
+server-side: p50=0.569ms p90=0.939ms p99=3.627ms p99.9=23.724ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=1.312 p90_ms=2.157 p99_ms=10.249 p999_ms=45.746 server_p50_ms=0.569 server_p99_ms=3.627 server_p999_ms=23.724
+--- Run 3/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.002s
+allowed=0 limited=150000 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+client-side: p50=1.368419ms p90=2.35671ms p99=132.97452ms p99.9=324.909819ms
+server-side: p50=0.593ms p90=1.165ms p99=5.182ms p99.9=21.408ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=1.368 p90_ms=2.357 p99_ms=132.975 p999_ms=324.910 server_p50_ms=0.593 server_p99_ms=5.182 server_p999_ms=21.408
+
+### Scenario: hot
+--- Run 1/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.002s
+allowed=100 limited=149884 errors=16 offered=150000 attempted=150000 dropped=0
+throughput=4999.47 req/s
+client-side: p50=1.340516ms p90=2.260602ms p99=15.620249ms p99.9=58.886633ms
+server-side: p50=0.618ms p90=1.327ms p99=9.662ms p99.9=48.468ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=149984 errors=16 throughput_rps=4999.47 p50_ms=1.341 p90_ms=2.261 p99_ms=15.620 p999_ms=58.887 server_p50_ms=0.618 server_p99_ms=9.662 server_p999_ms=48.468
+error x16: HTTP 503 Service Unavailable
+--- Run 2/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.002s
+allowed=0 limited=150000 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+client-side: p50=1.329897ms p90=2.137764ms p99=4.01751ms p99.9=10.828225ms
+server-side: p50=0.612ms p90=1.253ms p99=2.588ms p99.9=6.099ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=1.330 p90_ms=2.138 p99_ms=4.018 p999_ms=10.828 server_p50_ms=0.612 server_p99_ms=2.588 server_p999_ms=6.099
+--- Run 3/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.002s
+allowed=0 limited=150000 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+client-side: p50=1.293779ms p90=2.094591ms p99=5.25955ms p99.9=23.791211ms
+server-side: p50=0.600ms p90=1.208ms p99=2.762ms p99.9=14.834ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=1.294 p90_ms=2.095 p99_ms=5.260 p999_ms=23.791 server_p50_ms=0.600 server_p99_ms=2.762 server_p999_ms=14.834
+
+### Server-side Redis script latency (all runs, node 1)
+gatekeeper_script_seconds_bucket{le="0.0001"} 55
+gatekeeper_script_seconds_bucket{le="0.0002"} 4746
+gatekeeper_script_seconds_bucket{le="0.0004"} 115951
+gatekeeper_script_seconds_bucket{le="0.0008"} 276661
+gatekeeper_script_seconds_bucket{le="0.0016"} 307837
+gatekeeper_script_seconds_bucket{le="0.0032"} 312845
+gatekeeper_script_seconds_bucket{le="0.0064"} 314494
+gatekeeper_script_seconds_bucket{le="0.0128"} 315369
+gatekeeper_script_seconds_bucket{le="0.0256"} 315868
+gatekeeper_script_seconds_bucket{le="0.0512"} 316215
+gatekeeper_script_seconds_bucket{le="0.1024"} 316278
+gatekeeper_script_seconds_bucket{le="0.2048"} 316278
+gatekeeper_script_seconds_bucket{le="0.4096"} 316278
+gatekeeper_script_seconds_bucket{le="0.8192"} 316278
+gatekeeper_script_seconds_bucket{le="1.6384"} 316278
+gatekeeper_script_seconds_bucket{le="+Inf"} 316278
+gatekeeper_script_seconds_count 316278

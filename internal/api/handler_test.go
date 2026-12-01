@@ -3,6 +3,7 @@ package api
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -18,6 +19,12 @@ import (
 )
 
 func newTestServer(t *testing.T) http.Handler {
+	t.Helper()
+	h, _ := newTestServerWithPolicy(t, config.FailOpen)
+	return h
+}
+
+func newTestServerWithPolicy(t *testing.T, fp config.FailurePolicy) (http.Handler, *miniredis.Miniredis) {
 	t.Helper()
 	mr, err := miniredis.Run()
 	if err != nil {
@@ -38,14 +45,15 @@ func newTestServer(t *testing.T) http.Handler {
 	h := &Handler{
 		Limiter: sharded,
 		Cfg: config.Config{
-			FailurePolicy: config.FailOpen,
+			FailurePolicy: fp,
 			DefaultCap:    2,
 			DefaultRefill: 0.0001,
 			DefaultTTL:    time.Minute,
+			RedisTimeout:  200 * time.Millisecond,
 		},
-		Log: slog.Default(),
+		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	}
-	return h.Routes()
+	return h.Routes(), mr
 }
 
 func doRequest(t *testing.T, h http.Handler, body string) *httptest.ResponseRecorder {
@@ -91,6 +99,22 @@ func TestBadJSON(t *testing.T) {
 	}
 }
 
+func TestRejectsMultipleJSONValues(t *testing.T) {
+	h := newTestServer(t)
+	rec := doRequest(t, h, `{"key":"u1"} {"key":"u2"}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("want 400, got %d", rec.Code)
+	}
+}
+
+func TestRejectsCostAboveCapacity(t *testing.T) {
+	h := newTestServer(t)
+	rec := doRequest(t, h, `{"key":"u1","cost":3}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("want 400, got %d", rec.Code)
+	}
+}
+
 func TestBodyTooLarge(t *testing.T) {
 	h := newTestServer(t)
 	huge := bytes.Repeat([]byte("a"), 8<<10)
@@ -108,5 +132,31 @@ func TestHealthz(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d", rec.Code)
+	}
+}
+
+func TestRedisDownFailOpen(t *testing.T) {
+	h, mr := newTestServerWithPolicy(t, config.FailOpen)
+	mr.Close()
+	rec := doRequest(t, h, `{"key":"u1"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("fail-open: want 200, got %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestRedisDownFailClosed(t *testing.T) {
+	h, mr := newTestServerWithPolicy(t, config.FailClosed)
+	mr.Close()
+	rec := doRequest(t, h, `{"key":"u1"}`)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("fail-closed: want 503, got %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestEmptyKeyIsBadRequest(t *testing.T) {
+	h := newTestServer(t)
+	rec := doRequest(t, h, `{"key":""}`)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("want 400, got %d", rec.Code)
 	}
 }

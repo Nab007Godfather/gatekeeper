@@ -1,8 +1,8 @@
-version: '3.8'
-
 x-redis-common: &redis-common
   image: redis:7-alpine
   restart: unless-stopped
+  # Bucket state is ephemeral; persistence only adds fork/fsync stalls.
+  command: ["redis-server", "--save", "", "--appendonly", "no"]
   healthcheck:
     test: ["CMD", "redis-cli", "ping"]
     interval: 5s
@@ -41,6 +41,9 @@ services:
       HTTP_ADDR: ":8080"
       REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
       FAILURE_POLICY: "open"
+    # A CPU limit makes Go size GOMAXPROCS to it; without one, 3 gatekeepers
+    # each schedule across every core and contend with Redis and the loadgen.
+    cpus: 2
     ports:
       - "8081:8080"
 
@@ -57,6 +60,9 @@ services:
       HTTP_ADDR: ":8080"
       REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
       FAILURE_POLICY: "open"
+    # A CPU limit makes Go size GOMAXPROCS to it; without one, 3 gatekeepers
+    # each schedule across every core and contend with Redis and the loadgen.
+    cpus: 2
     ports:
       - "8082:8080"
 
@@ -73,6 +79,9 @@ services:
       HTTP_ADDR: ":8080"
       REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
       FAILURE_POLICY: "open"
+    # A CPU limit makes Go size GOMAXPROCS to it; without one, 3 gatekeepers
+    # each schedule across every core and contend with Redis and the loadgen.
+    cpus: 2
     ports:
       - "8083:8080"
 
@@ -87,3 +96,13 @@ services:
       - gatekeeper-1
       - gatekeeper-2
       - gatekeeper-3
+
+  loadgen:
+    profiles: ["loadtest"]
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.loadgen
+    cpus: 4
+    entrypoint: ["/loadgen"]
+    command:
+      - "-targets=http://gatekeeper-1:8080,http://gatekeeper-2:8080,http://gatekeeper-3:8080"

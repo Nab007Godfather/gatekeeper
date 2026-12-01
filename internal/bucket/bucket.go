@@ -1,8 +1,10 @@
+// Package bucket implements an atomic Redis token bucket and its sharded wrapper.
 package bucket
 
 import (
 	"errors"
 	"fmt"
+	"math"
 	"time"
 )
 
@@ -18,10 +20,10 @@ func (p Policy) Validate() error {
 	if p.Capacity <= 0 {
 		return errors.New("capacity must be > 0")
 	}
-	if p.RefillPerSec <= 0 {
+	if p.RefillPerSec <= 0 || math.IsNaN(p.RefillPerSec) || math.IsInf(p.RefillPerSec, 0) {
 		return errors.New("refill rate must be > 0")
 	}
-	if p.TTL <= 0 {
+	if p.TTL.Milliseconds() <= 0 {
 		return errors.New("ttl must be > 0")
 	}
 	return nil

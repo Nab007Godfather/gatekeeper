@@ -1,0 +1,9 @@
+=== GATEKEEPER Figures Run ===
+Hardware:  x86_64, 12 cores, 3.5Gi RAM
+Date:      2026-10-28T13:56:47Z
+Go:        
+Note:      generator co-located with server; latency includes contention
+
+### Scenario: unique
+--- Run 1 ---
+scripts/figures-run.sh: line 22: go: command not found

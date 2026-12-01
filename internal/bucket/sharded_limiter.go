@@ -2,22 +2,30 @@ package bucket
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/Nab007Godfather/gatekeeper/internal/metrics"
 	"github.com/Nab007Godfather/gatekeeper/internal/ring"
 )
 
+// ShardedLimiter routes each key to one Limiter via a consistent hash ring.
 type ShardedLimiter struct {
 	Ring     *ring.Ring
 	Limiters map[string]*Limiter
 }
 
+// NewSharded builds a ShardedLimiter; limiters is keyed by ring node name.
 func NewSharded(r *ring.Ring, limiters map[string]*Limiter) *ShardedLimiter {
 	return &ShardedLimiter{Ring: r, Limiters: limiters}
 }
 
+// Allow evaluates key on the shard that owns it.
 func (s *ShardedLimiter) Allow(ctx context.Context, key string, p Policy, n int64) (Result, error) {
+	// Reject bad input before routing so it is not counted as a shard error.
+	if err := ValidateKey(key); err != nil {
+		return Result{}, err
+	}
 	shard := s.Ring.Get(key)
 	if shard == "" {
 		return Result{}, fmt.Errorf("empty ring")
@@ -29,7 +37,7 @@ func (s *ShardedLimiter) Allow(ctx context.Context, key string, p Policy, n int6
 		return Result{}, fmt.Errorf("no limiter for shard %s", shard)
 	}
 	res, err := l.Allow(ctx, key, p, n)
-	if err != nil {
+	if err != nil && !errors.Is(err, ErrInvalidRequest) {
 		metrics.RedisErrorsByShard.WithLabelValues(shard).Inc()
 	}
 	return res, err

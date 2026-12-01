@@ -1,3 +1,4 @@
+// Package metrics defines the Prometheus metrics gatekeeper exports.
 package metrics
 
 import (
@@ -5,6 +6,11 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promauto"
 )
 
+// latencyBuckets resolves sub-millisecond latencies (100us .. ~1.6s);
+// prometheus.DefBuckets starts at 5ms and cannot show a sub-ms p99.
+var latencyBuckets = prometheus.ExponentialBuckets(0.0001, 2, 15)
+
+// Exported metrics, registered on the default Prometheus registry.
 var (
 	RequestsTotal = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "gatekeeper_requests_total",
@@ -24,7 +30,13 @@ var (
 	ScriptLatency = promauto.NewHistogram(prometheus.HistogramOpts{
 		Name:    "gatekeeper_script_seconds",
 		Help:    "Lua script round-trip latency.",
-		Buckets: prometheus.DefBuckets,
+		Buckets: latencyBuckets,
+	})
+
+	RequestLatency = promauto.NewHistogram(prometheus.HistogramOpts{
+		Name:    "gatekeeper_request_seconds",
+		Help:    "HTTP allow request latency.",
+		Buckets: latencyBuckets,
 	})
 
 	RedisErrorsByShard = promauto.NewCounterVec(prometheus.CounterOpts{

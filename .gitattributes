@@ -1,0 +1,4 @@
+# Keep LF in the repo and working tree: CRLF breaks bash scripts in WSL/containers
+# and makes gofmt report every Go file.
+* text=auto eol=lf
+*.png binary

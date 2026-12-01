@@ -1,3 +1,4 @@
+// Command gatekeeper serves the rate-limit HTTP API backed by sharded Redis.
 package main
 
 import (
@@ -45,14 +46,21 @@ func main() {
 			Addr:         addr,
 			PoolSize:     100,
 			MinIdleConns: 10,
+			// Honour the per-request deadline set by the handler so a slow
+			// shard trips the failure policy instead of stalling for seconds.
+			ContextTimeoutEnabled: true,
+			DialTimeout:           time.Second,
 		})
 		// Ping with a short timeout so a bad shard fails fast.
+		l := bucket.New(rdb)
 		pingCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		if err := rdb.Ping(pingCtx).Err(); err != nil {
 			logger.Warn("redis ping failed", "addr", addr, "err", err)
+		} else if err := l.Preload(pingCtx); err != nil {
+			logger.Warn("lua script preload failed", "addr", addr, "err", err)
 		}
 		cancel()
-		limiters[addr] = bucket.New(rdb)
+		limiters[addr] = l
 		r.Add(addr)
 	}
 	if len(limiters) == 0 {
@@ -73,25 +81,32 @@ func main() {
 	mux.Handle("/metrics", promhttp.Handler())
 
 	srv := &http.Server{
-		Addr:         cfg.HTTPAddr,
-		Handler:      mux,
-		ReadTimeout:  cfg.ReadTimeout,
-		WriteTimeout: cfg.WriteTimeout,
+		Addr:              cfg.HTTPAddr,
+		Handler:           mux,
+		ReadTimeout:       cfg.ReadTimeout,
+		ReadHeaderTimeout: cfg.ReadTimeout,
+		WriteTimeout:      cfg.WriteTimeout,
+		IdleTimeout:       60 * time.Second,
 	}
 
-	// pprof server (localhost only).
+	// pprof server (localhost by default; PPROF_ADDR="" disables it).
 	pprofSrv := &http.Server{
-		Addr:              "localhost:6060",
+		Addr:              cfg.PprofAddr,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
-	go func() {
-		if err := pprofSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			logger.Warn("pprof server", "err", err)
-		}
-	}()
+	if cfg.PprofAddr != "" {
+		go func() {
+			if err := pprofSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				logger.Warn("pprof server", "err", err)
+			}
+		}()
+	}
 
-	// Graceful shutdown on SIGINT/SIGTERM.
+	// Graceful shutdown on SIGINT/SIGTERM. ListenAndServe returns as soon as
+	// Shutdown starts, so main must wait on shutdownDone for draining to finish.
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		sigCh := make(chan os.Signal, 1)
 		signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
 		<-sigCh
@@ -115,4 +130,6 @@ func main() {
 		logger.Error("server", "err", err)
 		os.Exit(1)
 	}
+	<-shutdownDone
+	logger.Info("shutdown complete")
 }

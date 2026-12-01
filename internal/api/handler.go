@@ -1,8 +1,11 @@
+// Package api exposes the rate limiter over HTTP.
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -24,12 +27,14 @@ type allowResponse struct {
 	RetryAfterMs int64 `json:"retry_after_ms"`
 }
 
+// Handler serves the HTTP API on top of a sharded limiter.
 type Handler struct {
 	Limiter *bucket.ShardedLimiter
 	Cfg     config.Config
 	Log     *slog.Logger
 }
 
+// Routes returns the API routes (/v1/allow, /healthz).
 func (h *Handler) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /v1/allow", h.allow)
@@ -38,6 +43,11 @@ func (h *Handler) Routes() http.Handler {
 }
 
 func (h *Handler) allow(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
+	defer func() {
+		metrics.RequestLatency.Observe(time.Since(start).Seconds())
+	}()
+
 	// Body size guard.
 	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 
@@ -49,12 +59,18 @@ func (h *Handler) allow(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid json: "+err.Error(), http.StatusBadRequest)
 		return
 	}
+	var trailing any
+	if err := dec.Decode(&trailing); err != io.EOF {
+		metrics.RequestsTotal.WithLabelValues("error").Inc()
+		http.Error(w, "request must contain exactly one json value", http.StatusBadRequest)
+		return
+	}
 	if req.Cost == 0 {
 		req.Cost = 1
 	}
-	if req.Cost < 1 {
+	if req.Cost < 1 || req.Cost > h.Cfg.DefaultCap {
 		metrics.RequestsTotal.WithLabelValues("error").Inc()
-		http.Error(w, "cost must be >= 1", http.StatusBadRequest)
+		http.Error(w, "cost must be between 1 and capacity", http.StatusBadRequest)
 		return
 	}
 
@@ -64,14 +80,21 @@ func (h *Handler) allow(w http.ResponseWriter, r *http.Request) {
 		TTL:          h.Cfg.DefaultTTL,
 	}
 
-	res, err := h.Limiter.Allow(r.Context(), req.Key, policy, req.Cost)
+	ctx := r.Context()
+	if h.Cfg.RedisTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, h.Cfg.RedisTimeout)
+		defer cancel()
+	}
+
+	res, err := h.Limiter.Allow(ctx, req.Key, policy, req.Cost)
 	if err != nil {
-		metrics.RedisErrorsTotal.Inc()
 		if errors.Is(err, bucket.ErrInvalidRequest) {
 			metrics.RequestsTotal.WithLabelValues("error").Inc()
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
+		metrics.RedisErrorsTotal.Inc()
 		h.Log.Error("redis error", "err", err, "key", req.Key)
 		if h.Cfg.FailurePolicy == config.FailClosed {
 			metrics.RequestsTotal.WithLabelValues("error").Inc()

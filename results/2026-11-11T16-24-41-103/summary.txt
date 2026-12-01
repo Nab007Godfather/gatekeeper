@@ -1,0 +1,44 @@
+=== GATEKEEPER Open-Loop Figures Run ===
+Date:         2026-11-11T16:24:45Z
+Generator Go: go1.27.2 (container image)
+Rates:        50 req/s
+Duration:     2s per run
+Repeats:      1
+Workers:      50
+p99 limit:    12 ms
+Network:      load generator and Gatekeeper share the Compose network
+Host:         x86_64, 12 cores, unavailable RAM
+
+### Warm-up: 10s at 50 req/s (unique keys)
+time="2026-11-11T16:29:48Z" level=warning msg="C:\\Users\\Nabeel Ahmad\\gatekeeper\\scripts\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+mode=unique workers=50 duration=10s elapsed=9.983s
+allowed=500 limited=0 errors=0 offered=500 attempted=500 dropped=0
+throughput=50.00 req/s
+p50=3.204593ms p90=11.925664ms p99=683.193137ms p99.9=767.177069ms
+result mode=unique rate_rps=50.00 offered=500 attempted=500 dropped=0 completed=500 errors=0 throughput_rps=50.00 p50_ms=3.205 p90_ms=11.926 p99_ms=683.193 p999_ms=767.177
+### Scenario: unique
+--- Offered rate: 50 req/s ---
+--- Run 1/1 ---
+time="2026-11-11T16:30:09Z" level=warning msg="C:\\Users\\Nabeel Ahmad\\gatekeeper\\scripts\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+mode=unique workers=50 duration=2s elapsed=1.984s
+allowed=100 limited=0 errors=0 offered=100 attempted=100 dropped=0
+throughput=50.00 req/s
+p50=3.65394ms p90=12.467883ms p99=120.790176ms p99.9=120.790176ms
+result mode=unique rate_rps=50.00 offered=100 attempted=100 dropped=0 completed=100 errors=0 throughput_rps=50.00 p50_ms=3.654 p90_ms=12.468 p99_ms=120.790 p999_ms=120.790
+Median at 50 req/s: throughput=50.00 req/s, p99=120.790 ms
+Stopped: this rate exceeded the p99 limit or had dropped/failed requests.
+Maximum sustainable unique rate at p99 <= 12 ms: 0 offered req/s (0 completed req/s)
+
+### Scenario: hot
+--- Offered rate: 50 req/s ---
+--- Run 1/1 ---
+time="2026-11-11T16:30:32Z" level=warning msg="C:\\Users\\Nabeel Ahmad\\gatekeeper\\scripts\\docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+mode=hot workers=50 duration=2s elapsed=1.986s
+allowed=100 limited=0 errors=0 offered=100 attempted=100 dropped=0
+throughput=50.00 req/s
+p50=4.274126ms p90=17.287572ms p99=126.082836ms p99.9=126.082836ms
+result mode=hot rate_rps=50.00 offered=100 attempted=100 dropped=0 completed=100 errors=0 throughput_rps=50.00 p50_ms=4.274 p90_ms=17.288 p99_ms=126.083 p999_ms=126.083
+Median at 50 req/s: throughput=50.00 req/s, p99=126.083 ms
+Stopped: this rate exceeded the p99 limit or had dropped/failed requests.
+Maximum sustainable hot rate at p99 <= 12 ms: 0 offered req/s (0 completed req/s)
+
