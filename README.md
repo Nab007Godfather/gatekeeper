@@ -28,12 +28,14 @@ graph TB
 
 | Decision | Choice | Why |
 |---|---|---|
-| Algorithm | **Token bucket** over sliding-window-log | O(1) memory, allows controlled bursts; SW-log is precise but O(N) |
+| Algorithm | **Token bucket, implemented as GCRA** | Same semantics as a token bucket, but the state is one integer per key (the time the bucket will be full again, in ns) instead of a `{tokens, ts}` hash: about half the Redis memory, and a denied request writes nothing |
+| Precision | Exact integer-nanosecond state, arithmetic on the small `TAT - now` backlog | Lua doubles cannot hold Unix-ns exactly; working on the backlog keeps the count equal to the ideal token bucket and rounds only in the caller's disfavour (never over-admits) |
 | Atomicity | **Lua script** (single `EVALSHA`) | Avoids `WATCH/MULTI` retries; refill + consume must be atomic across app nodes |
 | Clock | **Redis `TIME`** inside the script | Removes cross-node clock skew from the correctness argument |
 | Sharding | **Consistent hash ring**, 200 vnodes/node | Adding a node moves ~1/N keys; ring is deterministic across app instances |
 | Failure mode | **fail-open** (default), configurable to fail-closed | Over-serving is usually better than blocking all traffic; metric `gatekeeper_failopen_total` tracks it |
-| Key TTL | `PEXPIRE` = max(`DEFAULT_TTL`, time-to-full) | Idle buckets are garbage-collected, but never before they would have refilled (an expired key reads as a full bucket) |
+| Key expiry | `PX` = exact time until the bucket is full | An expired key and a full bucket are the same state, so expiry is lossless and keys live no longer than they carry information |
+| Deny cache | Per-node cache of recent denials (`DENY_CACHE_SIZE`, default 65,536) | Repeat requests from a throttled key are rejected without a Redis round trip. An entry lives until `sent_at + retry_after`, which can never outlast the real wait, so it never denies a request Redis would allow |
 
 ## Endpoints
 
@@ -85,6 +87,37 @@ same reason. Expect lower numbers on bare-metal Linux; measure before quoting.
 
 Historical runs from before 2026-12-01 were taken through Docker Desktop with
 an older harness and are kept only for traceability.
+
+### GCRA + deny cache: before/after (2026-12-01)
+
+Old build (2-field hash token bucket, no cache) vs new build (integer GCRA +
+deny cache), run back-to-back with `scripts/bench-native.sh` (`GK_SRC=` selects
+the build; the load generator is the same). Same host as above. Perf phase
+uses refill 10 tokens/s per key, so the 2,000 unique-key clients (2.5 req/s
+each) are never throttled while the hot key is.
+
+| Metric | Old | New | Change |
+|---|---|---|---|
+| Redis memory per bucket (`used_memory` delta, ~50k keys) | 253 B | 168 B | **-34%** |
+| `MEMORY USAGE` of one bucket key | 104 B (listpack hash) | 80 B (int) | -23% |
+| Redis script calls (perf phase, 2 rounds) | 815k / 928k | 504k / 432k | **-38% / -53%** |
+| Redis writes (perf phase) | HSET+PEXPIRE per call | one SET per *allowed* call | **-70%** |
+| Hot key: server p50 / p99 | 0.66 / 6-33 ms | **0.057 / 0.63-0.72 ms** | ~11x / sub-ms |
+| Hot key: client p50 | 1.45 ms | 0.74 ms | -49% |
+| Unique keys (all hit Redis): server p50 / p99 | 0.60 / 4-6 ms | 0.58-0.63 / 2-7 ms | unchanged |
+| Rate accuracy, 3,333 tok/s, simulated (5,000 hits) | 1,683 of 1,686 | 1,686 of 1,686 | exact |
+| Rate accuracy, 3 nodes, 50 tok/s, clean 20 s window | 1,099 of 1,100 | 1,099 of 1,100 | same |
+| Over-admission in any run | none | none | - |
+| Correctness (2,000 requests, capacity 100) | 100 allowed | 100 allowed | - |
+
+The hot-key gain comes from the deny cache: ~440k of the ~450k hot-key
+requests in a perf phase (3 runs) were answered locally (`gatekeeper_deny_cache_hits_total`). When nothing is
+throttled, every request still needs one Redis round trip, so latency is set
+by Redis, as before. Individual runs in both builds were hit by WSL host
+stalls (thousands of fail-closed timeouts in one run each); those runs are
+excluded from the ranges above and kept in `results/` (`*-B`, `*-B2`).
+Accuracy is checked against the real first-send..last-response window
+(`window_s` from the load generator), because host stalls stretch runs.
 
 ### Correctness
 
@@ -152,7 +185,7 @@ reports server-side percentiles alongside the client-side ones.
 | `FAILURE_POLICY` | `open` | `open` or `closed` |
 | `DEFAULT_CAPACITY` | `100` | Tokens per bucket |
 | `DEFAULT_REFILL_PER_SEC` | `0.0001` | Refill rate |
-| `DEFAULT_TTL` | `1m` | Minimum idle expiry for a bucket key |
+| `DENY_CACHE_SIZE` | `65536` | Max cached denials per node; `0` disables the cache |
 | `REDIS_TIMEOUT` | `100ms` | Per-request limiter deadline; on expiry the failure policy applies |
 | `PPROF_ADDR` | `localhost:6060` | pprof listen address; set empty to disable |
 

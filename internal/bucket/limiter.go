@@ -15,7 +15,7 @@ type Limiter struct {
 	script *redis.Script
 }
 
-// New returns a Limiter that runs the token-bucket script on rdb.
+// New returns a Limiter that runs the GCRA token-bucket script on rdb.
 func New(rdb redis.UniversalClient) *Limiter {
 	return &Limiter{
 		rdb:    rdb,
@@ -25,22 +25,13 @@ func New(rdb redis.UniversalClient) *Limiter {
 
 // Allow atomically refills the bucket for key and tries to take n tokens.
 func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Result, error) {
-	if err := ValidateKey(key); err != nil {
+	if err := validateRequest(key, p, n); err != nil {
 		return Result{}, err
-	}
-	if err := p.Validate(); err != nil {
-		return Result{}, err
-	}
-	if n <= 0 {
-		return Result{}, fmt.Errorf("%w: cost must be > 0", ErrInvalidRequest)
-	}
-	if n > p.Capacity {
-		return Result{Allowed: false, Remaining: p.Capacity, RetryAfterMs: -1}, nil
 	}
 
 	start := time.Now()
 	raw, err := l.script.Run(ctx, l.rdb, []string{key},
-		p.Capacity, p.RefillPerSec, n, p.TTL.Milliseconds(),
+		p.Capacity, p.RefillPerSec, n,
 	).Slice()
 	metrics.ScriptLatency.Observe(time.Since(start).Seconds())
 	if err != nil {
@@ -58,16 +49,28 @@ func (l *Limiter) Allow(ctx context.Context, key string, p Policy, n int64) (Res
 	if !ok {
 		return Result{}, fmt.Errorf("unexpected lua remaining value type %T", raw[1])
 	}
-	retry, ok := raw[2].(int64)
+	retryNs, ok := raw[2].(int64)
 	if !ok {
 		return Result{}, fmt.Errorf("unexpected lua retry_after value type %T", raw[2])
 	}
 
-	return Result{
-		Allowed:      allowed == 1,
-		Remaining:    remaining,
-		RetryAfterMs: retry,
-	}, nil
+	return newResult(allowed == 1, remaining, time.Duration(retryNs)), nil
+}
+
+func validateRequest(key string, p Policy, n int64) error {
+	if err := ValidateKey(key); err != nil {
+		return err
+	}
+	if err := p.Validate(); err != nil {
+		return err
+	}
+	if n <= 0 {
+		return fmt.Errorf("%w: cost must be > 0", ErrInvalidRequest)
+	}
+	if n > p.Capacity {
+		return fmt.Errorf("%w: cost exceeds capacity", ErrInvalidRequest)
+	}
+	return nil
 }
 
 // Preload loads the Lua script into Redis so the first requests hit EVALSHA

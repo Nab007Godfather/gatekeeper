@@ -48,7 +48,6 @@ func newTestServerWithPolicy(t *testing.T, fp config.FailurePolicy) (http.Handle
 			FailurePolicy: fp,
 			DefaultCap:    2,
 			DefaultRefill: 0.0001,
-			DefaultTTL:    time.Minute,
 			RedisTimeout:  200 * time.Millisecond,
 		},
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),

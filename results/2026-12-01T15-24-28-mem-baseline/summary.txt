@@ -1,0 +1,15 @@
+=== GATEKEEPER native benchmark (mem-baseline) ===
+Date:      2026-12-01T15:24:36Z
+Host:      Linux 6.18.58.1-microsoft-standard-WSL2, 12 cores, 3.5Gi RAM
+Redis:     v=7.4.2 x3 (no persistence)
+Go:        go1.27.2
+Gatekeeper source: /home/nab_godfather/gk-bench/baseline
+Procs:     GOMAXPROCS gatekeeper=2 loadgen=4
+Policy:    capacity=100 refill=0.0001/s, fail-closed
+Phases:    memory
+
+### Memory: 50000 fresh keys
+result mode=fresh clients=500 rate_rps=5000.00 offered=50000 attempted=50000 dropped=0 completed=49767 errors=233 throughput_rps=4976.70 p50_ms=1.505 p90_ms=4.472 p99_ms=223.890 p999_ms=327.751 server_p50_ms=0.633 server_p99_ms=82.127 server_p999_ms=187.432
+keys=49808 used_memory_delta=12624896 bytes_per_key=253
+sample key 'fresh-247-20': encoding=listpack memory_usage=104
+

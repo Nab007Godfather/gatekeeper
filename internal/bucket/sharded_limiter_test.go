@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/redis/go-redis/v9"
@@ -26,7 +25,7 @@ func TestShardedRoutesKeysToRingOwner(t *testing.T) {
 		r.Add(mr.Addr())
 	}
 	s := NewSharded(r, limiters)
-	p := Policy{Capacity: 5, RefillPerSec: 1, TTL: time.Minute}
+	p := Policy{Capacity: 5, RefillPerSec: 1}
 	ctx := context.Background()
 
 	perShard := map[string]int{}
@@ -52,7 +51,7 @@ func TestShardedRoutesKeysToRingOwner(t *testing.T) {
 
 func TestShardedRejectsInvalidKeyBeforeRouting(t *testing.T) {
 	s := NewSharded(ring.New(10), map[string]*Limiter{})
-	_, err := s.Allow(context.Background(), "", Policy{Capacity: 1, RefillPerSec: 1, TTL: time.Minute}, 1)
+	_, err := s.Allow(context.Background(), "", Policy{Capacity: 1, RefillPerSec: 1}, 1)
 	if !errors.Is(err, ErrInvalidRequest) {
 		t.Fatalf("want ErrInvalidRequest, got %v", err)
 	}

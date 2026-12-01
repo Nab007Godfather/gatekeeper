@@ -77,7 +77,6 @@ func (h *Handler) allow(w http.ResponseWriter, r *http.Request) {
 	policy := bucket.Policy{
 		Capacity:     h.Cfg.DefaultCap,
 		RefillPerSec: h.Cfg.DefaultRefill,
-		TTL:          h.Cfg.DefaultTTL,
 	}
 
 	ctx := r.Context()

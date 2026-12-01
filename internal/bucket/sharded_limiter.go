@@ -13,6 +13,8 @@ import (
 type ShardedLimiter struct {
 	Ring     *ring.Ring
 	Limiters map[string]*Limiter
+	// Cache, when non-nil, answers repeat requests for throttled keys locally.
+	Cache *DenyCache
 }
 
 // NewSharded builds a ShardedLimiter; limiters is keyed by ring node name.
@@ -23,8 +25,12 @@ func NewSharded(r *ring.Ring, limiters map[string]*Limiter) *ShardedLimiter {
 // Allow evaluates key on the shard that owns it.
 func (s *ShardedLimiter) Allow(ctx context.Context, key string, p Policy, n int64) (Result, error) {
 	// Reject bad input before routing so it is not counted as a shard error.
-	if err := ValidateKey(key); err != nil {
+	if err := validateRequest(key, p, n); err != nil {
 		return Result{}, err
+	}
+	if res, ok := s.Cache.Check(key, p, n); ok {
+		metrics.DenyCacheHits.Inc()
+		return res, nil
 	}
 	shard := s.Ring.Get(key)
 	if shard == "" {
@@ -36,11 +42,16 @@ func (s *ShardedLimiter) Allow(ctx context.Context, key string, p Policy, n int6
 	if !ok {
 		return Result{}, fmt.Errorf("no limiter for shard %s", shard)
 	}
+	sentAt := s.Cache.Now() // same clock the cache later compares against
 	res, err := l.Allow(ctx, key, p, n)
-	if err != nil && !errors.Is(err, ErrInvalidRequest) {
-		metrics.RedisErrorsByShard.WithLabelValues(shard).Inc()
+	if err != nil {
+		if !errors.Is(err, ErrInvalidRequest) {
+			metrics.RedisErrorsByShard.WithLabelValues(shard).Inc()
+		}
+		return res, err
 	}
-	return res, err
+	s.Cache.Store(key, p, n, sentAt, res)
+	return res, nil
 }
 
 // Close releases all underlying Redis clients.

@@ -2,6 +2,7 @@ package bucket
 
 import (
 	"context"
+	"errors"
 	"math"
 	"sync"
 	"sync/atomic"
@@ -43,7 +44,7 @@ func advance(mr *miniredis.Miniredis, now *time.Time, d time.Duration) {
 func TestAllowUntilCapacity(t *testing.T) {
 	l := newTestLimiter(t)
 	ctx := context.Background()
-	p := Policy{Capacity: 5, RefillPerSec: 1, TTL: time.Minute}
+	p := Policy{Capacity: 5, RefillPerSec: 1}
 
 	for i := 0; i < 5; i++ {
 		res, err := l.Allow(ctx, "k", p, 1)
@@ -67,7 +68,7 @@ func TestRefillOverTime(t *testing.T) {
 	l, mr := newTestLimiterWithRedis(t)
 	now := time.Unix(1_700_000_000, 0)
 	ctx := context.Background()
-	p := Policy{Capacity: 1, RefillPerSec: 10, TTL: time.Minute}
+	p := Policy{Capacity: 1, RefillPerSec: 10}
 
 	if res, _ := l.Allow(ctx, "k", p, 1); !res.Allowed {
 		t.Fatal("first should be allowed")
@@ -94,7 +95,7 @@ func TestIdleExpiryDoesNotGrantFreeTokens(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0)
 	ctx := context.Background()
 	// 1000s to refill fully, but a TTL of only 1 minute.
-	p := Policy{Capacity: 10, RefillPerSec: 0.01, TTL: time.Minute}
+	p := Policy{Capacity: 10, RefillPerSec: 0.01}
 
 	for i := 0; i < 10; i++ {
 		if res, _ := l.Allow(ctx, "idle", p, 1); !res.Allowed {
@@ -120,7 +121,7 @@ func TestIdleExpiryDoesNotGrantFreeTokens(t *testing.T) {
 func TestIndependentKeys(t *testing.T) {
 	l := newTestLimiter(t)
 	ctx := context.Background()
-	p := Policy{Capacity: 1, RefillPerSec: 1, TTL: time.Minute}
+	p := Policy{Capacity: 1, RefillPerSec: 1}
 
 	if res, _ := l.Allow(ctx, "a", p, 1); !res.Allowed {
 		t.Fatal("a first")
@@ -138,18 +139,21 @@ func TestInvalidPolicy(t *testing.T) {
 	ctx := context.Background()
 
 	cases := []Policy{
-		{Capacity: 0, RefillPerSec: 1, TTL: time.Minute},
-		{Capacity: 1, RefillPerSec: 0, TTL: time.Minute},
-		{Capacity: 1, RefillPerSec: 1, TTL: time.Microsecond},
-		{Capacity: 1, RefillPerSec: math.Inf(1), TTL: time.Minute},
-		{Capacity: 1, RefillPerSec: 1, TTL: 0},
+		{Capacity: 0, RefillPerSec: 1},
+		{Capacity: 1, RefillPerSec: 0},
+		{Capacity: 1, RefillPerSec: math.NaN()},
+		{Capacity: 1, RefillPerSec: math.Inf(1)},
+		{Capacity: 1, RefillPerSec: MaxRefillPerSec * 2},
 	}
 	for i, p := range cases {
 		if _, err := l.Allow(ctx, "k", p, 1); err == nil {
 			t.Fatalf("case %d expected error", i)
 		}
 	}
-	if _, err := l.Allow(ctx, "", Policy{Capacity: 1, RefillPerSec: 1, TTL: time.Minute}, 1); err == nil {
+	if _, err := l.Allow(ctx, "k", Policy{Capacity: 1, RefillPerSec: 1}, 2); !errors.Is(err, ErrInvalidRequest) {
+		t.Fatalf("cost above capacity: want ErrInvalidRequest, got %v", err)
+	}
+	if _, err := l.Allow(ctx, "", Policy{Capacity: 1, RefillPerSec: 1}, 1); err == nil {
 		t.Fatal("empty key should error")
 	}
 }
@@ -157,7 +161,7 @@ func TestInvalidPolicy(t *testing.T) {
 func TestConcurrentCapacity(t *testing.T) {
 	l := newTestLimiter(t)
 	ctx := context.Background()
-	p := Policy{Capacity: 10, RefillPerSec: 0.0001, TTL: time.Minute}
+	p := Policy{Capacity: 10, RefillPerSec: 0.0001}
 
 	var allowed int64
 	var wg sync.WaitGroup

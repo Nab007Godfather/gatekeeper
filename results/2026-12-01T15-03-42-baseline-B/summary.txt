@@ -1,0 +1,75 @@
+=== GATEKEEPER native benchmark (baseline-B) ===
+Date:      2026-12-01T15:03:57Z
+Host:      Linux 6.18.58.1-microsoft-standard-WSL2, 12 cores, 3.5Gi RAM
+Redis:     v=7.4.2 x3 (no persistence)
+Go:        go1.27.2
+Gatekeeper source: /home/nab_godfather/gk-bench/baseline
+Procs:     GOMAXPROCS gatekeeper=2 loadgen=4
+Policy:    capacity=100 refill=10/s, fail-closed
+Phases:    perf
+
+### Warm-up (10s)
+result mode=unique clients=2000 rate_rps=5000.00 offered=50000 attempted=50000 dropped=0 completed=6550 errors=43450 throughput_rps=655.00 p50_ms=902.254 p90_ms=1628.968 p99_ms=2231.381 p999_ms=2679.781 server_p50_ms=159.043 server_p99_ms=705.895 server_p999_ms=1167.595
+error x43450: HTTP 503 Service Unavailable
+
+### Scenario: unique (2000 clients, 5000 req/s)
+--- Run 1/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=32.059s
+allowed=122760 limited=0 errors=27240 offered=150000 attempted=150000 dropped=0
+throughput=4092.00 req/s
+client-side: p50=3.337683ms p90=3.391776318s p99=4.943262035s p99.9=5.814893084s
+server-side: p50=1.197ms p90=188.299ms p99=1290.483ms p99.9=1638.400ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=122760 errors=27240 throughput_rps=4092.00 p50_ms=3.338 p90_ms=3391.776 p99_ms=4943.262 p999_ms=5814.893 server_p50_ms=1.197 server_p99_ms=1290.483 server_p999_ms=1638.400
+error x27240: HTTP 503 Service Unavailable
+--- Run 2/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.748s
+allowed=86495 limited=0 errors=63505 offered=150000 attempted=150000 dropped=0
+throughput=2883.17 req/s
+client-side: p50=352.148613ms p90=1.923417355s p99=2.990135846s p99.9=3.630405961s
+server-side: p50=19.985ms p90=308.050ms p99=738.595ms p99.9=1308.077ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=86495 errors=63505 throughput_rps=2883.17 p50_ms=352.149 p90_ms=1923.417 p99_ms=2990.136 p999_ms=3630.406 server_p50_ms=19.985 server_p99_ms=738.595 server_p999_ms=1308.077
+error x63505: HTTP 503 Service Unavailable
+--- Run 3/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.007s
+allowed=149799 limited=0 errors=201 offered=150000 attempted=150000 dropped=0
+throughput=4993.30 req/s
+client-side: p50=4.431441ms p90=38.111195ms p99=585.427201ms p99.9=873.370038ms
+server-side: p50=1.440ms p90=12.715ms p99=71.484ms p99.9=160.553ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=149799 errors=201 throughput_rps=4993.30 p50_ms=4.431 p90_ms=38.111 p99_ms=585.427 p999_ms=873.370 server_p50_ms=1.440 server_p99_ms=71.484 server_p999_ms=160.553
+error x201: HTTP 503 Service Unavailable
+
+### Scenario: hot (2000 clients, 5000 req/s)
+--- Run 1/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.004s
+allowed=431 limited=148292 errors=1277 offered=150000 attempted=150000 dropped=0
+throughput=4957.43 req/s
+client-side: p50=1.967195ms p90=9.886591ms p99=421.586529ms p99.9=647.774715ms
+server-side: p50=0.903ms p90=5.484ms p99=89.263ms p99.9=188.699ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=148723 errors=1277 throughput_rps=4957.43 p50_ms=1.967 p90_ms=9.887 p99_ms=421.587 p999_ms=647.775 server_p50_ms=0.903 server_p99_ms=89.263 server_p999_ms=188.699
+error x1277: HTTP 503 Service Unavailable
+--- Run 2/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.015s
+allowed=333 limited=149667 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+client-side: p50=2.093519ms p90=8.345475ms p99=146.192043ms p99.9=326.942167ms
+server-side: p50=1.001ms p90=5.155ms p99=22.463ms p99.9=50.641ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=2.094 p90_ms=8.345 p99_ms=146.192 p999_ms=326.942 server_p50_ms=1.001 server_p99_ms=22.463 server_p999_ms=50.641
+--- Run 3/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.019s
+allowed=335 limited=149665 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+client-side: p50=1.818197ms p90=14.174521ms p99=226.487638ms p99.9=382.180224ms
+server-side: p50=0.779ms p90=7.400ms p99=36.115ms p99.9=70.266ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=1.818 p90_ms=14.175 p99_ms=226.488 p999_ms=382.180 server_p50_ms=0.779 server_p99_ms=36.115 server_p999_ms=70.266
+
+### Redis commands executed during warm-up + perf (all shards)
+cmdstat_evalsha 815382
+cmdstat_hmget 815382
+cmdstat_hset 815382
+cmdstat_pexpire 815382
+cmdstat_time 815382
+### Deny-cache hits (per node)
+n/a (not in this build)
+n/a (not in this build)
+n/a (not in this build)
+

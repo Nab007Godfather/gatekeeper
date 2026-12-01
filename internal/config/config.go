@@ -28,7 +28,8 @@ type Config struct {
 	FailurePolicy FailurePolicy
 	DefaultCap    int64
 	DefaultRefill float64
-	DefaultTTL    time.Duration
+	// DenyCacheSize bounds the local deny cache (entries); 0 disables it.
+	DenyCacheSize int
 	// RedisTimeout bounds each limiter call; on expiry the failure policy applies.
 	RedisTimeout time.Duration
 	ReadTimeout  time.Duration
@@ -46,7 +47,7 @@ func FromEnv() (Config, error) {
 		FailurePolicy: FailurePolicy(strings.ToLower(getenv("FAILURE_POLICY", "open"))),
 		DefaultCap:    getenvInt("DEFAULT_CAPACITY", 100, &errs),
 		DefaultRefill: getenvFloat("DEFAULT_REFILL_PER_SEC", 0.0001, &errs),
-		DefaultTTL:    getenvDuration("DEFAULT_TTL", time.Minute, &errs),
+		DenyCacheSize: int(getenvInt("DENY_CACHE_SIZE", 65536, &errs)),
 		RedisTimeout:  getenvDuration("REDIS_TIMEOUT", 100*time.Millisecond, &errs),
 		ReadTimeout:   5 * time.Second,
 		WriteTimeout:  10 * time.Second,
@@ -70,8 +71,14 @@ func FromEnv() (Config, error) {
 	if c.DefaultRefill <= 0 || math.IsNaN(c.DefaultRefill) || math.IsInf(c.DefaultRefill, 0) {
 		return Config{}, fmt.Errorf("DEFAULT_REFILL_PER_SEC must be > 0, got %v", c.DefaultRefill)
 	}
-	if c.DefaultTTL.Milliseconds() <= 0 {
-		return Config{}, fmt.Errorf("DEFAULT_TTL must be >= 1ms, got %s", c.DefaultTTL)
+	if c.DefaultRefill > 1e6 {
+		return Config{}, fmt.Errorf("DEFAULT_REFILL_PER_SEC must be <= 1e6, got %v", c.DefaultRefill)
+	}
+	if window := float64(c.DefaultCap) / c.DefaultRefill; window > 90*24*3600 {
+		return Config{}, fmt.Errorf("DEFAULT_CAPACITY/DEFAULT_REFILL_PER_SEC must be <= 90 days, got %.0fs", window)
+	}
+	if c.DenyCacheSize < 0 {
+		return Config{}, fmt.Errorf("DENY_CACHE_SIZE must be >= 0, got %d", c.DenyCacheSize)
 	}
 	if c.RedisTimeout < 0 {
 		return Config{}, fmt.Errorf("REDIS_TIMEOUT must be >= 0, got %s", c.RedisTimeout)

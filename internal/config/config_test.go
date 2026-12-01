@@ -7,7 +7,7 @@ import (
 
 func TestFromEnvDefaults(t *testing.T) {
 	for _, k := range []string{"HTTP_ADDR", "REDIS_ADDRS", "FAILURE_POLICY", "DEFAULT_CAPACITY",
-		"DEFAULT_REFILL_PER_SEC", "DEFAULT_TTL", "REDIS_TIMEOUT"} {
+		"DEFAULT_REFILL_PER_SEC", "DENY_CACHE_SIZE", "REDIS_TIMEOUT"} {
 		t.Setenv(k, "")
 	}
 	c, err := FromEnv()
@@ -23,7 +23,7 @@ func TestFromEnvRejectsBadValues(t *testing.T) {
 	cases := map[string]string{
 		"DEFAULT_CAPACITY":       "abc",
 		"DEFAULT_REFILL_PER_SEC": "0",
-		"DEFAULT_TTL":            "soon",
+		"DENY_CACHE_SIZE":        "-1",
 		"FAILURE_POLICY":         "maybe",
 		"REDIS_TIMEOUT":          "-1s",
 	}

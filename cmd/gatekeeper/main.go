@@ -69,6 +69,7 @@ func main() {
 	}
 
 	sharded := bucket.NewSharded(r, limiters)
+	sharded.Cache = bucket.NewDenyCache(cfg.DenyCacheSize)
 
 	handler := &api.Handler{
 		Limiter: sharded,
@@ -125,6 +126,7 @@ func main() {
 		"addr", cfg.HTTPAddr,
 		"shards", len(limiters),
 		"failure_policy", cfg.FailurePolicy,
+		"deny_cache_size", cfg.DenyCacheSize,
 	)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Error("server", "err", err)

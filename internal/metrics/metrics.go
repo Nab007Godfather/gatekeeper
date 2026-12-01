@@ -44,6 +44,11 @@ var (
 		Help: "Redis errors by shard address.",
 	}, []string{"shard"})
 
+	DenyCacheHits = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "gatekeeper_deny_cache_hits_total",
+		Help: "Requests denied from the local deny cache without a Redis call.",
+	})
+
 	ShardRoutedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "gatekeeper_shard_routed_total",
 		Help: "Keys routed per shard address.",
