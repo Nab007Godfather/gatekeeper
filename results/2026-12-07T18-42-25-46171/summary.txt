@@ -1,0 +1,426 @@
+=== GATEKEEPER Open-Loop Figures Run ===
+Date:         2026-12-07T18:42:25Z
+Generator Go: go1.27.2 (container image)
+Rates:        1000 2000 3000 4000 5000 6000 req/s
+Duration:     20s per run
+Repeats:      3
+Workers:      500
+Clients:      2000
+p99 limit:    12 ms
+Network:      load generator and Gatekeeper share the Compose network
+Host:         x86_64, 4 cores, 15Gi RAM
+CPU caps:     gatekeeper=2 each, loadgen=4
+Policy:       capacity=100 refill=5/s
+
+### Warm-up: 10s at 1000 req/s (unique keys)
+ Container scripts-loadgen-run-4db375ce64b5 Creating 
+ Container scripts-loadgen-run-4db375ce64b5 Created 
+mode=unique workers=500 clients=0 duration=10s elapsed=10s
+allowed=10000 limited=0 errors=0 offered=10000 attempted=10000 dropped=0
+throughput=1000.00 req/s
+window_s=9.9999
+client-side: p50=905.076µs p90=1.457914ms p99=1.78274ms p99.9=3.306672ms
+server-side: p50=0.167ms p90=0.333ms p99=0.640ms p99.9=1.520ms
+result mode=unique clients=0 rate_rps=1000.00 offered=10000 attempted=10000 dropped=0 completed=10000 errors=0 throughput_rps=1000.00 p50_ms=0.905 p90_ms=1.458 p99_ms=1.783 p999_ms=3.307 server_p50_ms=0.167 server_p99_ms=0.640 server_p999_ms=1.520
+### Scenario: unique
+--- Offered rate: 1000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-6e869fae8927 Creating 
+ Container scripts-loadgen-run-6e869fae8927 Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20s
+allowed=20000 limited=0 errors=0 offered=20000 attempted=20000 dropped=0
+throughput=1000.00 req/s
+window_s=19.9981
+client-side: p50=822.028µs p90=1.412063ms p99=1.833799ms p99.9=3.60897ms
+server-side: p50=0.190ms p90=0.369ms p99=0.738ms p99.9=1.570ms
+result mode=unique clients=2000 rate_rps=1000.00 offered=20000 attempted=20000 dropped=0 completed=20000 errors=0 throughput_rps=1000.00 p50_ms=0.822 p90_ms=1.412 p99_ms=1.834 p999_ms=3.609 server_p50_ms=0.190 server_p99_ms=0.738 server_p999_ms=1.570
+--- Run 2/3 ---
+ Container scripts-loadgen-run-8b5cce7bb584 Creating 
+ Container scripts-loadgen-run-8b5cce7bb584 Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=20000 limited=0 errors=0 offered=20000 attempted=20000 dropped=0
+throughput=1000.00 req/s
+window_s=19.9988
+client-side: p50=821.305µs p90=1.41988ms p99=1.878123ms p99.9=5.088462ms
+server-side: p50=0.189ms p90=0.370ms p99=0.751ms p99.9=2.222ms
+result mode=unique clients=2000 rate_rps=1000.00 offered=20000 attempted=20000 dropped=0 completed=20000 errors=0 throughput_rps=1000.00 p50_ms=0.821 p90_ms=1.420 p99_ms=1.878 p999_ms=5.088 server_p50_ms=0.189 server_p99_ms=0.751 server_p999_ms=2.222
+--- Run 3/3 ---
+ Container scripts-loadgen-run-e7752383498f Creating 
+ Container scripts-loadgen-run-e7752383498f Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20s
+allowed=20000 limited=0 errors=0 offered=20000 attempted=20000 dropped=0
+throughput=1000.00 req/s
+window_s=19.9987
+client-side: p50=818.101µs p90=1.408783ms p99=1.801139ms p99.9=3.619479ms
+server-side: p50=0.190ms p90=0.369ms p99=0.728ms p99.9=1.461ms
+result mode=unique clients=2000 rate_rps=1000.00 offered=20000 attempted=20000 dropped=0 completed=20000 errors=0 throughput_rps=1000.00 p50_ms=0.818 p90_ms=1.409 p99_ms=1.801 p999_ms=3.619 server_p50_ms=0.190 server_p99_ms=0.728 server_p999_ms=1.461
+Median at 1000 req/s: throughput=1000.00 req/s, p99=1.834 ms
+
+--- Offered rate: 2000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-0d3d03278854 Creating 
+ Container scripts-loadgen-run-0d3d03278854 Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20s
+allowed=40000 limited=0 errors=0 offered=40000 attempted=40000 dropped=0
+throughput=2000.00 req/s
+window_s=19.9980
+client-side: p50=759.684µs p90=1.457446ms p99=2.343761ms p99.9=10.995227ms
+server-side: p50=0.224ms p90=0.395ms p99=1.009ms p99.9=2.952ms
+result mode=unique clients=2000 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=40000 errors=0 throughput_rps=2000.00 p50_ms=0.760 p90_ms=1.457 p99_ms=2.344 p999_ms=10.995 server_p50_ms=0.224 server_p99_ms=1.009 server_p999_ms=2.952
+--- Run 2/3 ---
+ Container scripts-loadgen-run-4cc31de010ba Creating 
+ Container scripts-loadgen-run-4cc31de010ba Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20s
+allowed=40000 limited=0 errors=0 offered=40000 attempted=40000 dropped=0
+throughput=2000.00 req/s
+window_s=19.9983
+client-side: p50=756.192µs p90=1.458086ms p99=2.215151ms p99.9=4.876541ms
+server-side: p50=0.223ms p90=0.394ms p99=0.938ms p99.9=2.369ms
+result mode=unique clients=2000 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=40000 errors=0 throughput_rps=2000.00 p50_ms=0.756 p90_ms=1.458 p99_ms=2.215 p999_ms=4.877 server_p50_ms=0.223 server_p99_ms=0.938 server_p999_ms=2.369
+--- Run 3/3 ---
+ Container scripts-loadgen-run-a346eb27b8ea Creating 
+ Container scripts-loadgen-run-a346eb27b8ea Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20s
+allowed=40000 limited=0 errors=0 offered=40000 attempted=40000 dropped=0
+throughput=2000.00 req/s
+window_s=19.9980
+client-side: p50=763.166µs p90=1.459627ms p99=2.207068ms p99.9=4.176477ms
+server-side: p50=0.225ms p90=0.394ms p99=0.955ms p99.9=2.204ms
+result mode=unique clients=2000 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=40000 errors=0 throughput_rps=2000.00 p50_ms=0.763 p90_ms=1.460 p99_ms=2.207 p999_ms=4.176 server_p50_ms=0.225 server_p99_ms=0.955 server_p999_ms=2.204
+Median at 2000 req/s: throughput=2000.00 req/s, p99=2.215 ms
+
+--- Offered rate: 3000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-ddbf6db9a0ed Creating 
+ Container scripts-loadgen-run-ddbf6db9a0ed Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=60000 limited=0 errors=0 offered=60000 attempted=60000 dropped=0
+throughput=3000.00 req/s
+window_s=19.9986
+client-side: p50=745.128µs p90=1.552591ms p99=3.314259ms p99.9=16.355071ms
+server-side: p50=0.255ms p90=0.552ms p99=1.428ms p99.9=5.095ms
+result mode=unique clients=2000 rate_rps=3000.00 offered=60000 attempted=60000 dropped=0 completed=60000 errors=0 throughput_rps=3000.00 p50_ms=0.745 p90_ms=1.553 p99_ms=3.314 p999_ms=16.355 server_p50_ms=0.255 server_p99_ms=1.428 server_p999_ms=5.095
+--- Run 2/3 ---
+ Container scripts-loadgen-run-a8ae1d3e9afa Creating 
+ Container scripts-loadgen-run-a8ae1d3e9afa Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=60000 limited=0 errors=0 offered=60000 attempted=60000 dropped=0
+throughput=3000.00 req/s
+window_s=19.9987
+client-side: p50=741.676µs p90=1.541381ms p99=2.63404ms p99.9=5.139717ms
+server-side: p50=0.253ms p90=0.534ms p99=1.324ms p99.9=2.882ms
+result mode=unique clients=2000 rate_rps=3000.00 offered=60000 attempted=60000 dropped=0 completed=60000 errors=0 throughput_rps=3000.00 p50_ms=0.742 p90_ms=1.541 p99_ms=2.634 p999_ms=5.140 server_p50_ms=0.253 server_p99_ms=1.324 server_p999_ms=2.882
+--- Run 3/3 ---
+ Container scripts-loadgen-run-cb52b9bb159f Creating 
+ Container scripts-loadgen-run-cb52b9bb159f Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=60000 limited=0 errors=0 offered=60000 attempted=60000 dropped=0
+throughput=3000.00 req/s
+window_s=19.9986
+client-side: p50=740.396µs p90=1.53394ms p99=2.626338ms p99.9=6.245146ms
+server-side: p50=0.253ms p90=0.532ms p99=1.327ms p99.9=2.863ms
+result mode=unique clients=2000 rate_rps=3000.00 offered=60000 attempted=60000 dropped=0 completed=60000 errors=0 throughput_rps=3000.00 p50_ms=0.740 p90_ms=1.534 p99_ms=2.626 p999_ms=6.245 server_p50_ms=0.253 server_p99_ms=1.327 server_p999_ms=2.863
+Median at 3000 req/s: throughput=3000.00 req/s, p99=2.634 ms
+
+--- Offered rate: 4000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-93176ee0108c Creating 
+ Container scripts-loadgen-run-93176ee0108c Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20s
+allowed=80000 limited=0 errors=0 offered=80000 attempted=80000 dropped=0
+throughput=4000.00 req/s
+window_s=19.9999
+client-side: p50=740.064µs p90=1.629113ms p99=3.633349ms p99.9=35.645058ms
+server-side: p50=0.273ms p90=0.643ms p99=1.534ms p99.9=3.760ms
+result mode=unique clients=2000 rate_rps=4000.00 offered=80000 attempted=80000 dropped=0 completed=80000 errors=0 throughput_rps=4000.00 p50_ms=0.740 p90_ms=1.629 p99_ms=3.633 p999_ms=35.645 server_p50_ms=0.273 server_p99_ms=1.534 server_p999_ms=3.760
+--- Run 2/3 ---
+ Container scripts-loadgen-run-f3a955729798 Creating 
+ Container scripts-loadgen-run-f3a955729798 Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=80000 limited=0 errors=0 offered=80000 attempted=80000 dropped=0
+throughput=4000.00 req/s
+window_s=20.0001
+client-side: p50=740.015µs p90=1.612103ms p99=3.190774ms p99.9=6.653179ms
+server-side: p50=0.272ms p90=0.637ms p99=1.483ms p99.9=3.045ms
+result mode=unique clients=2000 rate_rps=4000.00 offered=80000 attempted=80000 dropped=0 completed=80000 errors=0 throughput_rps=4000.00 p50_ms=0.740 p90_ms=1.612 p99_ms=3.191 p999_ms=6.653 server_p50_ms=0.272 server_p99_ms=1.483 server_p999_ms=3.045
+--- Run 3/3 ---
+ Container scripts-loadgen-run-75f50268c84a Creating 
+ Container scripts-loadgen-run-75f50268c84a Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=80000 limited=0 errors=0 offered=80000 attempted=80000 dropped=0
+throughput=4000.00 req/s
+window_s=19.9999
+client-side: p50=740.504µs p90=1.609768ms p99=3.23096ms p99.9=6.28576ms
+server-side: p50=0.272ms p90=0.637ms p99=1.491ms p99.9=3.043ms
+result mode=unique clients=2000 rate_rps=4000.00 offered=80000 attempted=80000 dropped=0 completed=80000 errors=0 throughput_rps=4000.00 p50_ms=0.741 p90_ms=1.610 p99_ms=3.231 p999_ms=6.286 server_p50_ms=0.272 server_p99_ms=1.491 server_p999_ms=3.043
+Median at 4000 req/s: throughput=4000.00 req/s, p99=3.231 ms
+
+--- Offered rate: 5000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-df5913b47249 Creating 
+ Container scripts-loadgen-run-df5913b47249 Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=100000 limited=0 errors=0 offered=100000 attempted=100000 dropped=0
+throughput=5000.00 req/s
+window_s=20.0002
+client-side: p50=815.029µs p90=1.921707ms p99=18.965265ms p99.9=127.429444ms
+server-side: p50=0.302ms p90=0.755ms p99=3.195ms p99.9=12.005ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=100000 attempted=100000 dropped=0 completed=100000 errors=0 throughput_rps=5000.00 p50_ms=0.815 p90_ms=1.922 p99_ms=18.965 p999_ms=127.429 server_p50_ms=0.302 server_p99_ms=3.195 server_p999_ms=12.005
+--- Run 2/3 ---
+ Container scripts-loadgen-run-a07e704e58bc Creating 
+ Container scripts-loadgen-run-a07e704e58bc Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=100000 limited=0 errors=0 offered=100000 attempted=100000 dropped=0
+throughput=5000.00 req/s
+window_s=20.0000
+client-side: p50=819.024µs p90=1.905933ms p99=6.327475ms p99.9=35.04998ms
+server-side: p50=0.301ms p90=0.746ms p99=2.673ms p99.9=20.800ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=100000 attempted=100000 dropped=0 completed=100000 errors=0 throughput_rps=5000.00 p50_ms=0.819 p90_ms=1.906 p99_ms=6.327 p999_ms=35.050 server_p50_ms=0.301 server_p99_ms=2.673 server_p999_ms=20.800
+--- Run 3/3 ---
+ Container scripts-loadgen-run-b5eb250b1d2d Creating 
+ Container scripts-loadgen-run-b5eb250b1d2d Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=100000 limited=0 errors=0 offered=100000 attempted=100000 dropped=0
+throughput=5000.00 req/s
+window_s=20.0000
+client-side: p50=813.288µs p90=1.85203ms p99=5.36424ms p99.9=12.298431ms
+server-side: p50=0.299ms p90=0.739ms p99=2.302ms p99.9=5.760ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=100000 attempted=100000 dropped=0 completed=100000 errors=0 throughput_rps=5000.00 p50_ms=0.813 p90_ms=1.852 p99_ms=5.364 p999_ms=12.298 server_p50_ms=0.299 server_p99_ms=2.302 server_p999_ms=5.760
+Median at 5000 req/s: throughput=5000.00 req/s, p99=6.327 ms
+
+--- Offered rate: 6000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-36bd0a24fe9b Creating 
+ Container scripts-loadgen-run-36bd0a24fe9b Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=120000 limited=0 errors=0 offered=120000 attempted=120000 dropped=0
+throughput=6000.00 req/s
+window_s=20.0001
+client-side: p50=837.134µs p90=2.154566ms p99=12.912281ms p99.9=59.807792ms
+server-side: p50=0.316ms p90=0.831ms p99=3.417ms p99.9=11.939ms
+result mode=unique clients=2000 rate_rps=6000.00 offered=120000 attempted=120000 dropped=0 completed=120000 errors=0 throughput_rps=6000.00 p50_ms=0.837 p90_ms=2.155 p99_ms=12.912 p999_ms=59.808 server_p50_ms=0.316 server_p99_ms=3.417 server_p999_ms=11.939
+--- Run 2/3 ---
+ Container scripts-loadgen-run-6ffe82dd8eea Creating 
+ Container scripts-loadgen-run-6ffe82dd8eea Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=120000 limited=0 errors=0 offered=120000 attempted=120000 dropped=0
+throughput=6000.00 req/s
+window_s=19.9999
+client-side: p50=854.857µs p90=2.218115ms p99=8.809306ms p99.9=19.921203ms
+server-side: p50=0.319ms p90=0.835ms p99=3.111ms p99.9=10.335ms
+result mode=unique clients=2000 rate_rps=6000.00 offered=120000 attempted=120000 dropped=0 completed=120000 errors=0 throughput_rps=6000.00 p50_ms=0.855 p90_ms=2.218 p99_ms=8.809 p999_ms=19.921 server_p50_ms=0.319 server_p99_ms=3.111 server_p999_ms=10.335
+--- Run 3/3 ---
+ Container scripts-loadgen-run-5246c2aadd87 Creating 
+ Container scripts-loadgen-run-5246c2aadd87 Created 
+mode=unique workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=120000 limited=0 errors=0 offered=120000 attempted=120000 dropped=0
+throughput=6000.00 req/s
+window_s=20.0002
+client-side: p50=856.284µs p90=2.23493ms p99=9.517343ms p99.9=24.227092ms
+server-side: p50=0.319ms p90=0.874ms p99=3.339ms p99.9=11.640ms
+result mode=unique clients=2000 rate_rps=6000.00 offered=120000 attempted=120000 dropped=0 completed=120000 errors=0 throughput_rps=6000.00 p50_ms=0.856 p90_ms=2.235 p99_ms=9.517 p999_ms=24.227 server_p50_ms=0.319 server_p99_ms=3.339 server_p999_ms=11.640
+Median at 6000 req/s: throughput=6000.00 req/s, p99=9.517 ms
+
+Maximum sustainable unique rate at p99 <= 12 ms: 6000 offered req/s (6000.00 completed req/s)
+
+### Scenario: hot
+--- Offered rate: 1000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-ec98283a24e6 Creating 
+ Container scripts-loadgen-run-ec98283a24e6 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=199 limited=19801 errors=0 offered=20000 attempted=20000 dropped=0
+throughput=1000.00 req/s
+window_s=19.9978
+client-side: p50=717.648µs p90=1.240093ms p99=1.521616ms p99.9=2.701865ms
+server-side: p50=0.052ms p90=0.093ms p99=0.318ms p99.9=0.645ms
+result mode=hot clients=2000 rate_rps=1000.00 offered=20000 attempted=20000 dropped=0 completed=20000 errors=0 throughput_rps=1000.00 p50_ms=0.718 p90_ms=1.240 p99_ms=1.522 p999_ms=2.702 server_p50_ms=0.052 server_p99_ms=0.318 server_p999_ms=0.645
+--- Run 2/3 ---
+ Container scripts-loadgen-run-546bef9e0642 Creating 
+ Container scripts-loadgen-run-546bef9e0642 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=19897 errors=0 offered=20000 attempted=20000 dropped=0
+throughput=1000.00 req/s
+window_s=19.9987
+client-side: p50=719.181µs p90=1.240205ms p99=1.484026ms p99.9=2.294272ms
+server-side: p50=0.052ms p90=0.093ms p99=0.306ms p99.9=0.617ms
+result mode=hot clients=2000 rate_rps=1000.00 offered=20000 attempted=20000 dropped=0 completed=20000 errors=0 throughput_rps=1000.00 p50_ms=0.719 p90_ms=1.240 p99_ms=1.484 p999_ms=2.294 server_p50_ms=0.052 server_p99_ms=0.306 server_p999_ms=0.617
+--- Run 3/3 ---
+ Container scripts-loadgen-run-53085ff00123 Creating 
+ Container scripts-loadgen-run-53085ff00123 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=104 limited=19896 errors=0 offered=20000 attempted=20000 dropped=0
+throughput=1000.00 req/s
+window_s=19.9987
+client-side: p50=719.425µs p90=1.240344ms p99=1.491333ms p99.9=2.457655ms
+server-side: p50=0.052ms p90=0.093ms p99=0.304ms p99.9=0.636ms
+result mode=hot clients=2000 rate_rps=1000.00 offered=20000 attempted=20000 dropped=0 completed=20000 errors=0 throughput_rps=1000.00 p50_ms=0.719 p90_ms=1.240 p99_ms=1.491 p999_ms=2.458 server_p50_ms=0.052 server_p99_ms=0.304 server_p999_ms=0.636
+Median at 1000 req/s: throughput=1000.00 req/s, p99=1.491 ms
+
+--- Offered rate: 2000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-8a00d70a1668 Creating 
+ Container scripts-loadgen-run-8a00d70a1668 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=39897 errors=0 offered=40000 attempted=40000 dropped=0
+throughput=2000.00 req/s
+window_s=19.9984
+client-side: p50=654.493µs p90=1.244703ms p99=1.539064ms p99.9=2.35049ms
+server-side: p50=0.051ms p90=0.092ms p99=0.254ms p99.9=0.678ms
+result mode=hot clients=2000 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=40000 errors=0 throughput_rps=2000.00 p50_ms=0.654 p90_ms=1.245 p99_ms=1.539 p999_ms=2.350 server_p50_ms=0.051 server_p99_ms=0.254 server_p999_ms=0.678
+--- Run 2/3 ---
+ Container scripts-loadgen-run-c1187426f119 Creating 
+ Container scripts-loadgen-run-c1187426f119 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=103 limited=39897 errors=0 offered=40000 attempted=40000 dropped=0
+throughput=2000.00 req/s
+window_s=19.9984
+client-side: p50=647.801µs p90=1.251219ms p99=1.629385ms p99.9=3.542306ms
+server-side: p50=0.051ms p90=0.092ms p99=0.263ms p99.9=0.685ms
+result mode=hot clients=2000 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=40000 errors=0 throughput_rps=2000.00 p50_ms=0.648 p90_ms=1.251 p99_ms=1.629 p999_ms=3.542 server_p50_ms=0.051 server_p99_ms=0.263 server_p999_ms=0.685
+--- Run 3/3 ---
+ Container scripts-loadgen-run-17a8ed4e05dd Creating 
+ Container scripts-loadgen-run-17a8ed4e05dd Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=39897 errors=0 offered=40000 attempted=40000 dropped=0
+throughput=2000.00 req/s
+window_s=19.9984
+client-side: p50=657.912µs p90=1.244103ms p99=1.560507ms p99.9=2.615131ms
+server-side: p50=0.051ms p90=0.092ms p99=0.264ms p99.9=0.657ms
+result mode=hot clients=2000 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=40000 errors=0 throughput_rps=2000.00 p50_ms=0.658 p90_ms=1.244 p99_ms=1.561 p999_ms=2.615 server_p50_ms=0.051 server_p99_ms=0.264 server_p999_ms=0.657
+Median at 2000 req/s: throughput=2000.00 req/s, p99=1.561 ms
+
+--- Offered rate: 3000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-4f46fa9cabf3 Creating 
+ Container scripts-loadgen-run-4f46fa9cabf3 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=59897 errors=0 offered=60000 attempted=60000 dropped=0
+throughput=3000.00 req/s
+window_s=19.9985
+client-side: p50=630.255µs p90=1.282293ms p99=1.790861ms p99.9=6.47001ms
+server-side: p50=0.051ms p90=0.092ms p99=0.267ms p99.9=0.749ms
+result mode=hot clients=2000 rate_rps=3000.00 offered=60000 attempted=60000 dropped=0 completed=60000 errors=0 throughput_rps=3000.00 p50_ms=0.630 p90_ms=1.282 p99_ms=1.791 p999_ms=6.470 server_p50_ms=0.051 server_p99_ms=0.267 server_p999_ms=0.749
+--- Run 2/3 ---
+ Container scripts-loadgen-run-bf600ab005ba Creating 
+ Container scripts-loadgen-run-bf600ab005ba Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=59897 errors=0 offered=60000 attempted=60000 dropped=0
+throughput=3000.00 req/s
+window_s=19.9984
+client-side: p50=634.446µs p90=1.288025ms p99=1.880995ms p99.9=6.257105ms
+server-side: p50=0.051ms p90=0.092ms p99=0.271ms p99.9=0.748ms
+result mode=hot clients=2000 rate_rps=3000.00 offered=60000 attempted=60000 dropped=0 completed=60000 errors=0 throughput_rps=3000.00 p50_ms=0.634 p90_ms=1.288 p99_ms=1.881 p999_ms=6.257 server_p50_ms=0.051 server_p99_ms=0.271 server_p999_ms=0.748
+--- Run 3/3 ---
+ Container scripts-loadgen-run-ba95d08a84eb Creating 
+ Container scripts-loadgen-run-ba95d08a84eb Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=104 limited=59896 errors=0 offered=60000 attempted=60000 dropped=0
+throughput=3000.00 req/s
+window_s=19.9988
+client-side: p50=627.428µs p90=1.284537ms p99=1.733439ms p99.9=3.376271ms
+server-side: p50=0.051ms p90=0.092ms p99=0.251ms p99.9=0.681ms
+result mode=hot clients=2000 rate_rps=3000.00 offered=60000 attempted=60000 dropped=0 completed=60000 errors=0 throughput_rps=3000.00 p50_ms=0.627 p90_ms=1.285 p99_ms=1.733 p999_ms=3.376 server_p50_ms=0.051 server_p99_ms=0.251 server_p999_ms=0.681
+Median at 3000 req/s: throughput=3000.00 req/s, p99=1.791 ms
+
+--- Offered rate: 4000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-22940134620f Creating 
+ Container scripts-loadgen-run-22940134620f Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=103 limited=79897 errors=0 offered=80000 attempted=80000 dropped=0
+throughput=4000.00 req/s
+window_s=20.0003
+client-side: p50=600.958µs p90=1.312374ms p99=1.934207ms p99.9=7.866148ms
+server-side: p50=0.051ms p90=0.092ms p99=0.292ms p99.9=0.774ms
+result mode=hot clients=2000 rate_rps=4000.00 offered=80000 attempted=80000 dropped=0 completed=80000 errors=0 throughput_rps=4000.00 p50_ms=0.601 p90_ms=1.312 p99_ms=1.934 p999_ms=7.866 server_p50_ms=0.051 server_p99_ms=0.292 server_p999_ms=0.774
+--- Run 2/3 ---
+ Container scripts-loadgen-run-59444578cbda Creating 
+ Container scripts-loadgen-run-59444578cbda Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=103 limited=79897 errors=0 offered=80000 attempted=80000 dropped=0
+throughput=4000.00 req/s
+window_s=20.0003
+client-side: p50=596.668µs p90=1.313655ms p99=1.926625ms p99.9=4.125913ms
+server-side: p50=0.051ms p90=0.092ms p99=0.284ms p99.9=0.767ms
+result mode=hot clients=2000 rate_rps=4000.00 offered=80000 attempted=80000 dropped=0 completed=80000 errors=0 throughput_rps=4000.00 p50_ms=0.597 p90_ms=1.314 p99_ms=1.927 p999_ms=4.126 server_p50_ms=0.051 server_p99_ms=0.284 server_p999_ms=0.767
+--- Run 3/3 ---
+ Container scripts-loadgen-run-8d8b48e4d0a9 Creating 
+ Container scripts-loadgen-run-8d8b48e4d0a9 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=103 limited=79897 errors=0 offered=80000 attempted=80000 dropped=0
+throughput=4000.00 req/s
+window_s=20.0008
+client-side: p50=595.408µs p90=1.316168ms p99=1.912057ms p99.9=4.730869ms
+server-side: p50=0.051ms p90=0.092ms p99=0.325ms p99.9=0.955ms
+result mode=hot clients=2000 rate_rps=4000.00 offered=80000 attempted=80000 dropped=0 completed=80000 errors=0 throughput_rps=4000.00 p50_ms=0.595 p90_ms=1.316 p99_ms=1.912 p999_ms=4.731 server_p50_ms=0.051 server_p99_ms=0.325 server_p999_ms=0.955
+Median at 4000 req/s: throughput=4000.00 req/s, p99=1.927 ms
+
+--- Offered rate: 5000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-6b56810e76d6 Creating 
+ Container scripts-loadgen-run-6b56810e76d6 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=103 limited=99897 errors=0 offered=100000 attempted=100000 dropped=0
+throughput=5000.00 req/s
+window_s=19.9999
+client-side: p50=574.818µs p90=1.361619ms p99=2.141122ms p99.9=5.547478ms
+server-side: p50=0.051ms p90=0.092ms p99=0.295ms p99.9=0.888ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=100000 attempted=100000 dropped=0 completed=100000 errors=0 throughput_rps=5000.00 p50_ms=0.575 p90_ms=1.362 p99_ms=2.141 p999_ms=5.547 server_p50_ms=0.051 server_p99_ms=0.295 server_p999_ms=0.888
+--- Run 2/3 ---
+ Container scripts-loadgen-run-0ad1d6ed21c6 Creating 
+ Container scripts-loadgen-run-0ad1d6ed21c6 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.001s
+allowed=104 limited=99896 errors=0 offered=100000 attempted=100000 dropped=0
+throughput=5000.00 req/s
+window_s=20.0000
+client-side: p50=584.98µs p90=1.372485ms p99=2.146256ms p99.9=5.81666ms
+server-side: p50=0.051ms p90=0.092ms p99=0.302ms p99.9=0.796ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=100000 attempted=100000 dropped=0 completed=100000 errors=0 throughput_rps=5000.00 p50_ms=0.585 p90_ms=1.372 p99_ms=2.146 p999_ms=5.817 server_p50_ms=0.051 server_p99_ms=0.302 server_p999_ms=0.796
+--- Run 3/3 ---
+ Container scripts-loadgen-run-ebf25dd02ffe Creating 
+ Container scripts-loadgen-run-ebf25dd02ffe Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=99897 errors=0 offered=100000 attempted=100000 dropped=0
+throughput=5000.00 req/s
+window_s=19.9997
+client-side: p50=592.23µs p90=1.383828ms p99=2.440095ms p99.9=7.552233ms
+server-side: p50=0.051ms p90=0.092ms p99=0.318ms p99.9=0.828ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=100000 attempted=100000 dropped=0 completed=100000 errors=0 throughput_rps=5000.00 p50_ms=0.592 p90_ms=1.384 p99_ms=2.440 p999_ms=7.552 server_p50_ms=0.051 server_p99_ms=0.318 server_p999_ms=0.828
+Median at 5000 req/s: throughput=5000.00 req/s, p99=2.146 ms
+
+--- Offered rate: 6000 req/s ---
+--- Run 1/3 ---
+ Container scripts-loadgen-run-255b64731e9f Creating 
+ Container scripts-loadgen-run-255b64731e9f Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=119897 errors=0 offered=120000 attempted=120000 dropped=0
+throughput=6000.00 req/s
+window_s=19.9997
+client-side: p50=546.172µs p90=1.391277ms p99=2.430029ms p99.9=5.896894ms
+server-side: p50=0.051ms p90=0.092ms p99=0.335ms p99.9=1.324ms
+result mode=hot clients=2000 rate_rps=6000.00 offered=120000 attempted=120000 dropped=0 completed=120000 errors=0 throughput_rps=6000.00 p50_ms=0.546 p90_ms=1.391 p99_ms=2.430 p999_ms=5.897 server_p50_ms=0.051 server_p99_ms=0.335 server_p999_ms=1.324
+--- Run 2/3 ---
+ Container scripts-loadgen-run-7f7cc3058543 Creating 
+ Container scripts-loadgen-run-7f7cc3058543 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20s
+allowed=103 limited=119897 errors=0 offered=120000 attempted=120000 dropped=0
+throughput=6000.00 req/s
+window_s=19.9995
+client-side: p50=549.068µs p90=1.39073ms p99=2.381425ms p99.9=5.141165ms
+server-side: p50=0.051ms p90=0.092ms p99=0.303ms p99.9=0.993ms
+result mode=hot clients=2000 rate_rps=6000.00 offered=120000 attempted=120000 dropped=0 completed=120000 errors=0 throughput_rps=6000.00 p50_ms=0.549 p90_ms=1.391 p99_ms=2.381 p999_ms=5.141 server_p50_ms=0.051 server_p99_ms=0.303 server_p999_ms=0.993
+--- Run 3/3 ---
+ Container scripts-loadgen-run-90230d5785d9 Creating 
+ Container scripts-loadgen-run-90230d5785d9 Created 
+mode=hot workers=500 clients=2000 duration=20s elapsed=20.002s
+allowed=103 limited=119897 errors=0 offered=120000 attempted=120000 dropped=0
+throughput=6000.00 req/s
+window_s=20.0003
+client-side: p50=549.817µs p90=1.39927ms p99=2.466737ms p99.9=6.883808ms
+server-side: p50=0.051ms p90=0.092ms p99=0.342ms p99.9=1.358ms
+result mode=hot clients=2000 rate_rps=6000.00 offered=120000 attempted=120000 dropped=0 completed=120000 errors=0 throughput_rps=6000.00 p50_ms=0.550 p90_ms=1.399 p99_ms=2.467 p999_ms=6.884 server_p50_ms=0.051 server_p99_ms=0.342 server_p999_ms=1.358
+Median at 6000 req/s: throughput=6000.00 req/s, p99=2.430 ms
+
+Maximum sustainable hot rate at p99 <= 12 ms: 6000 offered req/s (6000.00 completed req/s)
+
