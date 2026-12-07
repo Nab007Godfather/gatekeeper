@@ -69,6 +69,11 @@ func main() {
 	}
 
 	sharded := bucket.NewSharded(r, limiters)
+	sharded.Cache = bucket.NewDenyCache(cfg.DenyCacheSize)
+	sharded.Breakers = make(map[string]*bucket.Breaker, len(limiters))
+	for addr := range limiters {
+		sharded.Breakers[addr] = bucket.NewBreaker(addr, cfg.BreakerThreshold, cfg.BreakerCooldown)
+	}
 
 	handler := &api.Handler{
 		Limiter: sharded,
@@ -125,6 +130,9 @@ func main() {
 		"addr", cfg.HTTPAddr,
 		"shards", len(limiters),
 		"failure_policy", cfg.FailurePolicy,
+		"deny_cache_size", cfg.DenyCacheSize,
+		"breaker_threshold", cfg.BreakerThreshold,
+		"breaker_cooldown", cfg.BreakerCooldown,
 	)
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		logger.Error("server", "err", err)

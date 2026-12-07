@@ -1,0 +1,17 @@
+=== GATEKEEPER native benchmark (accuracy-baseline) ===
+Date:      2026-12-01T15:56:10Z
+Host:      Linux 6.18.58.1-microsoft-standard-WSL2, 12 cores, 3.5Gi RAM
+Redis:     v=7.4.2 x3 (no persistence)
+Go:        go1.27.2
+Gatekeeper source: /home/nab_godfather/gk-bench/baseline
+Procs:     GOMAXPROCS gatekeeper=2 loadgen=4
+Policy:    capacity=100 refill=50/s, fail-closed
+Phases:    accuracy
+
+### Accuracy: hot key, 200 clients, 2000 req/s, 20s
+allowed=1142 limited=37525 errors=1333 offered=40000 attempted=40000 dropped=0
+window_s=22.9419
+result mode=hot clients=200 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=38667 errors=1333 throughput_rps=1933.35 p50_ms=1.976 p90_ms=2872.412 p99_ms=3971.735 p999_ms=4263.779 server_p50_ms=0.754 server_p99_ms=269.299 server_p999_ms=786.331
+error x1333: HTTP 503 Service Unavailable
+allowed=1142 errors=1333 window=22.942s ideal_max=1247.1 error=-8.43%
+

@@ -29,7 +29,7 @@ func TestIntegrationConcurrencyRealRedis(t *testing.T) {
 
 	l := New(rdb)
 	key := "itest:" + time.Now().Format("150405.000000")
-	p := Policy{Capacity: 25, RefillPerSec: 0.0001, TTL: time.Minute}
+	p := Policy{Capacity: 25, RefillPerSec: 0.0001}
 
 	var allowed int64
 	var wg sync.WaitGroup

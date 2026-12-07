@@ -1,0 +1,108 @@
+Native profile: 3 Redis 7.4.2 + 3 gatekeepers (GOMAXPROCS=2, fail-closed, refill 10/s) + loadgen on WSL2 (Ryzen 5 5500U).
+2,000 virtual clients at 5,000 req/s total; node 1 (~1,667 req/s) profiled for 20 s, 5 s into each 30 s run.
+
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=1.486 p90_ms=2.564 p99_ms=16.004 p999_ms=149.769 server_p50_ms=0.618 server_p99_ms=5.083 server_p999_ms=24.354
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=0.789 p90_ms=1.609 p99_ms=3.771 p999_ms=22.785 server_p50_ms=0.060 server_p99_ms=0.696 server_p999_ms=1.560
+
+===== CPU unique (top, cumulative)
+Time: 2026-12-07 20:10:09 GMT
+Duration: 20s, Total samples = 14.68s (73.39%)
+Showing nodes accounting for 5.30s, 36.10% of 14.68s total
+Dropped 502 nodes (cum <= 0.07s)
+Showing top 30 nodes out of 199
+      flat  flat%   sum%        cum   cum%
+     0.02s  0.14%  0.14%     12.18s 82.97%  net/http.(*conn).serve
+     0.02s  0.14%  0.27%      7.31s 49.80%  net/http.(*ServeMux).ServeHTTP
+         0     0%  0.27%      7.31s 49.80%  net/http.serverHandler.ServeHTTP
+     0.01s 0.068%  0.34%      7.08s 48.23%  net/http.HandlerFunc.ServeHTTP
+     0.05s  0.34%  0.68%      7.07s 48.16%  github.com/Nab007Godfather/gatekeeper/internal/api.(*Handler).allow
+         0     0%  0.68%      4.96s 33.79%  internal/poll.ignoringEINTRIO (inline)
+     0.03s   0.2%  0.89%      4.95s 33.72%  syscall.Syscall
+     4.85s 33.04% 33.92%      4.85s 33.04%  internal/runtime/syscall/linux.Syscall6
+     0.04s  0.27% 34.20%      4.67s 31.81%  github.com/Nab007Godfather/gatekeeper/internal/bucket.(*ShardedLimiter).Allow
+     0.02s  0.14% 34.33%      4.30s 29.29%  syscall.RawSyscall6
+     0.02s  0.14% 34.47%      4.26s 29.02%  github.com/Nab007Godfather/gatekeeper/internal/bucket.(*Limiter).Allow
+     0.01s 0.068% 34.54%      4.11s 28.00%  github.com/redis/go-redis/v9.(*Script).Run
+     0.04s  0.27% 34.81%      4.09s 27.86%  github.com/redis/go-redis/v9.(*Script).EvalSha
+         0     0% 34.81%      4.05s 27.59%  github.com/redis/go-redis/v9.cmdable.EvalSha
+     0.02s  0.14% 34.95%      4.05s 27.59%  github.com/redis/go-redis/v9.cmdable.eval
+     0.01s 0.068% 35.01%      3.99s 27.18%  github.com/redis/go-redis/v9.(*Client).Process
+     0.02s  0.14% 35.15%      3.98s 27.11%  github.com/redis/go-redis/v9.(*hooksMixin).processHook (inline)
+         0     0% 35.15%      3.96s 26.98%  github.com/redis/go-redis/v9.(*baseClient).process
+     0.03s   0.2% 35.35%      3.96s 26.98%  github.com/redis/go-redis/v9.(*baseClient).processStartingAt
+         0     0% 35.35%      3.93s 26.77%  github.com/redis/go-redis/v9.(*baseClient).processCommand
+     0.02s  0.14% 35.49%      3.91s 26.63%  github.com/redis/go-redis/v9.(*baseClient).processWithRetry
+         0     0% 35.49%      3.89s 26.50%  github.com/redis/go-redis/v9.(*baseClient)._process
+     0.01s 0.068% 35.56%      3.89s 26.50%  github.com/redis/go-redis/v9.(*baseClient).withConn
+         0     0% 35.56%      3.77s 25.68%  bufio.(*Writer).Flush
+     0.01s 0.068% 35.63%      3.40s 23.16%  net.(*conn).Write
+     0.03s   0.2% 35.83%      3.39s 23.09%  net.(*netFD).Write
+     0.01s 0.068% 35.90%      3.36s 22.89%  internal/poll.(*FD).Write
+     0.03s   0.2% 36.10%      3.33s 22.68%  github.com/redis/go-redis/v9.(*baseClient)._process.func1
+         0     0% 36.10%      3.31s 22.55%  syscall.Write (inline)
+         0     0% 36.10%      3.31s 22.55%  syscall.write
+
+===== CPU hot (top, cumulative)
+Time: 2026-12-07 20:10:38 GMT
+Duration: 20s, Total samples = 9.01s (45.05%)
+Showing nodes accounting for 4.40s, 48.83% of 9.01s total
+Dropped 326 nodes (cum <= 0.05s)
+Showing top 30 nodes out of 184
+      flat  flat%   sum%        cum   cum%
+     0.01s  0.11%  0.11%      6.72s 74.58%  net/http.(*conn).serve
+         0     0%  0.11%      2.51s 27.86%  internal/poll.ignoringEINTRIO (inline)
+         0     0%  0.11%      2.51s 27.86%  syscall.Syscall
+     0.01s  0.11%  0.22%      2.43s 26.97%  net/http.(*ServeMux).ServeHTTP
+         0     0%  0.22%      2.43s 26.97%  net/http.serverHandler.ServeHTTP
+     2.33s 25.86% 26.08%      2.33s 25.86%  internal/runtime/syscall/linux.Syscall6
+     0.03s  0.33% 26.42%      2.23s 24.75%  net/http.HandlerFunc.ServeHTTP
+     0.03s  0.33% 26.75%      2.20s 24.42%  github.com/Nab007Godfather/gatekeeper/internal/api.(*Handler).allow
+     0.01s  0.11% 26.86%      2.02s 22.42%  net/http.(*response).finishRequest
+         0     0% 26.86%      1.93s 21.42%  syscall.RawSyscall6
+     0.01s  0.11% 26.97%      1.91s 21.20%  bufio.(*Writer).Flush
+     0.02s  0.22% 27.19%      1.83s 20.31%  runtime.mcall
+     1.80s 19.98% 47.17%      1.80s 19.98%  runtime.futex
+         0     0% 47.17%      1.73s 19.20%  runtime.schedule
+         0     0% 47.17%      1.71s 18.98%  runtime.park_m
+     0.05s  0.55% 47.72%      1.63s 18.09%  runtime.findRunnable
+     0.01s  0.11% 47.84%      1.57s 17.43%  net.(*conn).Write
+     0.01s  0.11% 47.95%      1.57s 17.43%  net/http.checkConnErrorWriter.Write
+         0     0% 47.95%      1.56s 17.31%  internal/poll.(*FD).Write
+         0     0% 47.95%      1.56s 17.31%  net.(*netFD).Write
+         0     0% 47.95%      1.55s 17.20%  syscall.Write (inline)
+         0     0% 47.95%      1.55s 17.20%  syscall.write
+     0.01s  0.11% 48.06%      1.53s 16.98%  runtime.systemstack
+         0     0% 48.06%      1.45s 16.09%  runtime.futexwakeup
+         0     0% 48.06%      1.41s 15.65%  runtime.notewakeup
+         0     0% 48.06%      1.09s 12.10%  net.(*conn).Read
+     0.02s  0.22% 48.28%      1.07s 11.88%  net.(*netFD).Read
+     0.02s  0.22% 48.50%      1.05s 11.65%  internal/poll.(*FD).Read
+         0     0% 48.50%      1.03s 11.43%  bufio.(*Reader).Peek
+     0.03s  0.33% 48.83%      1.03s 11.43%  bufio.(*Reader).fill
+
+===== Allocations, unique (alloc_space)
+Time: 2026-12-07 20:10:28 GMT
+Showing nodes accounting for 230.84MB, 88.32% of 261.36MB total
+Dropped 59 nodes (cum <= 1.31MB)
+Showing top 20 nodes out of 86
+      flat  flat%   sum%        cum   cum%
+   30.01MB 11.48% 11.48%    30.01MB 11.48%  net/http.Header.Clone (inline)
+   30.01MB 11.48% 22.96%    30.01MB 11.48%  net/textproto.readMIMEHeader
+   20.50MB  7.84% 30.81%       26MB  9.95%  context.(*cancelCtx).propagateCancel
+   18.01MB  6.89% 37.70%    60.01MB 22.96%  net/http.readRequestLimit
+   17.51MB  6.70% 44.40%    17.51MB  6.70%  net/textproto.MIMEHeader.Set (inline)
+      15MB  5.74% 50.14%    82.02MB 31.38%  net/http.(*conn).readRequest
+   14.50MB  5.55% 55.69%    14.50MB  5.55%  encoding/json/jsontext.NewDecoder (inline)
+      10MB  3.83% 59.51%       10MB  3.83%  context.(*cancelCtx).Done
+       8MB  3.06% 62.57%        8MB  3.06%  encoding/json/v2.JoinOptions (inline)
+       8MB  3.06% 65.63%    41.01MB 15.69%  context.WithDeadlineCause
+    7.68MB  2.94% 68.57%     7.68MB  2.94%  bufio.NewWriterSize
+    7.50MB  2.87% 71.44%    24.50MB  9.37%  github.com/redis/go-redis/v9.cmdable.eval
+       7MB  2.68% 74.12%        7MB  2.68%  time.newTimer
+    6.50MB  2.49% 76.61%     6.50MB  2.49%  github.com/redis/go-redis/v9.NewCmd (inline)
+    6.50MB  2.49% 79.10%     6.50MB  2.49%  context.withCancel (inline)
+    5.12MB  1.96% 81.05%     5.12MB  1.96%  bufio.NewReaderSize
+       5MB  1.91% 82.97%        7MB  2.68%  net/http.readTransfer
+       5MB  1.91% 84.88%   156.03MB 59.70%  github.com/Nab007Godfather/gatekeeper/internal/api.(*Handler).allow
+    4.50MB  1.72% 86.60%     4.50MB  1.72%  net/url.parse
+    4.50MB  1.72% 88.32%     4.50MB  1.72%  net/http.MaxBytesReader (inline)

@@ -1,0 +1,16 @@
+=== GATEKEEPER native benchmark (accuracy-baseline) ===
+Date:      2026-12-01T15:54:20Z
+Host:      Linux 6.18.58.1-microsoft-standard-WSL2, 12 cores, 3.5Gi RAM
+Redis:     v=7.4.2 x3 (no persistence)
+Go:        go1.27.2
+Gatekeeper source: /home/nab_godfather/gk-bench/baseline
+Procs:     GOMAXPROCS gatekeeper=2 loadgen=4
+Policy:    capacity=100 refill=50/s, fail-closed
+Phases:    accuracy
+
+### Accuracy: hot key, 200 clients, 2000 req/s, 20s
+allowed=1174 limited=38826 errors=0 offered=40000 attempted=40000 dropped=0
+window_s=21.4975
+result mode=hot clients=200 rate_rps=2000.00 offered=40000 attempted=40000 dropped=0 completed=40000 errors=0 throughput_rps=2000.00 p50_ms=1.559 p90_ms=2.276 p99_ms=3.670 p999_ms=22.112 server_p50_ms=0.618 server_p99_ms=1.806 server_p999_ms=12.800
+allowed=1174 errors=0 window=21.497s ideal_max=1174.9 error=-0.07%
+

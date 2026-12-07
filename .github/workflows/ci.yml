@@ -2,6 +2,7 @@ name: ci
 on:
   push: { branches: [main] }
   pull_request:
+  workflow_dispatch:
 
 jobs:
   lint:
@@ -46,3 +47,33 @@ jobs:
           tags: gatekeeper:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Brings up the full containerised stack (3 Redis + 3 gatekeepers +
+  # Prometheus) and checks it end to end: exact admission across nodes, then
+  # shard failover through the circuit breaker.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start stack
+        run: docker compose -f scripts/docker-compose.yml up -d --build --wait
+      - name: Wait for gatekeepers
+        run: |
+          for port in 8081 8082 8083; do
+            for i in $(seq 1 30); do
+              curl -fs "localhost:$port/healthz" >/dev/null && break
+              [ "$i" = 30 ] && { echo "gatekeeper on $port not ready"; exit 1; }
+              sleep 1
+            done
+          done
+      - name: Correctness (2,000 concurrent requests must allow exactly 100)
+        run: bash scripts/verify-correctness.sh
+      - name: Failover (stop one Redis shard, breaker opens, then recovers)
+        run: bash scripts/verify-failover.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f scripts/docker-compose.yml logs --no-color --tail=200
+      - name: Stop stack
+        if: always()
+        run: docker compose -f scripts/docker-compose.yml down -v

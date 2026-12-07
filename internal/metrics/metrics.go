@@ -44,6 +44,26 @@ var (
 		Help: "Redis errors by shard address.",
 	}, []string{"shard"})
 
+	DenyCacheHits = promauto.NewCounter(prometheus.CounterOpts{
+		Name: "gatekeeper_deny_cache_hits_total",
+		Help: "Requests denied from the local deny cache without a Redis call.",
+	})
+
+	BreakerState = promauto.NewGaugeVec(prometheus.GaugeOpts{
+		Name: "gatekeeper_breaker_state",
+		Help: "Circuit breaker state per shard: 0 closed, 1 open, 2 half-open.",
+	}, []string{"shard"})
+
+	BreakerOpenedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "gatekeeper_breaker_opened_total",
+		Help: "Times a shard's circuit breaker opened.",
+	}, []string{"shard"})
+
+	BreakerRejectedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
+		Name: "gatekeeper_breaker_rejected_total",
+		Help: "Calls failed fast because the shard's circuit breaker was open.",
+	}, []string{"shard"})
+
 	ShardRoutedTotal = promauto.NewCounterVec(prometheus.CounterOpts{
 		Name: "gatekeeper_shard_routed_total",
 		Help: "Keys routed per shard address.",

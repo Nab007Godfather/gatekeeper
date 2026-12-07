@@ -77,7 +77,6 @@ func (h *Handler) allow(w http.ResponseWriter, r *http.Request) {
 	policy := bucket.Policy{
 		Capacity:     h.Cfg.DefaultCap,
 		RefillPerSec: h.Cfg.DefaultRefill,
-		TTL:          h.Cfg.DefaultTTL,
 	}
 
 	ctx := r.Context()
@@ -94,8 +93,13 @@ func (h *Handler) allow(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		metrics.RedisErrorsTotal.Inc()
-		h.Log.Error("redis error", "err", err, "key", req.Key)
+		// An open breaker is counted by gatekeeper_breaker_rejected_total and
+		// logged once when it opens; logging every fast-failed call would
+		// flood the log while a shard is down.
+		if !errors.Is(err, bucket.ErrShardUnavailable) {
+			metrics.RedisErrorsTotal.Inc()
+			h.Log.Error("redis error", "err", err, "key", req.Key)
+		}
 		if h.Cfg.FailurePolicy == config.FailClosed {
 			metrics.RequestsTotal.WithLabelValues("error").Inc()
 			http.Error(w, "rate limiter unavailable", http.StatusServiceUnavailable)
