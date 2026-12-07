@@ -9,6 +9,11 @@ WORKERS="${WORKERS:-500}"
 P99_LIMIT_MS="${P99_LIMIT_MS:-12}"
 # CLIENTS>0 switches loadgen to the virtual-client model (one key per client).
 CLIENTS="${CLIENTS:-0}"
+# Docker rejects a CPU limit above the host's core count, so cap the compose
+# defaults (2 per gatekeeper, 4 for loadgen) at what this machine has.
+host_cpus="$(docker info --format '{{.NCPU}}' 2>/dev/null || nproc)"
+export GATEKEEPER_CPUS="${GATEKEEPER_CPUS:-$((host_cpus < 2 ? host_cpus : 2))}"
+export LOADGEN_CPUS="${LOADGEN_CPUS:-$((host_cpus < 4 ? host_cpus : 4))}"
 read -r -a rate_list <<< "$RATES"
 memory_total=""
 if command -v free >/dev/null 2>&1; then
@@ -51,6 +56,8 @@ echo "=== GATEKEEPER Open-Loop Figures Run ===" | tee "$SUMMARY"
   echo "p99 limit:    ${P99_LIMIT_MS} ms"
   echo "Network:      load generator and Gatekeeper share the Compose network"
   echo "Host:         $(uname -m), $(nproc) cores, $memory_total RAM"
+  echo "CPU caps:     gatekeeper=${GATEKEEPER_CPUS} each, loadgen=${LOADGEN_CPUS}"
+  echo "Policy:       capacity=${DEFAULT_CAPACITY:-100} refill=${DEFAULT_REFILL_PER_SEC:-0.0001}/s"
   echo ""
 } | tee -a "$SUMMARY"
 

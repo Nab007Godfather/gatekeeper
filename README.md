@@ -131,6 +131,10 @@ bash scripts/figures-run.sh
 # Customize the sweep, duration per run, worker cap, or p99 threshold:
 RATES="50 100 200 400 800 1200 1600 2000" DURATION=30s \
   REPEATS=3 WORKERS=500 P99_LIMIT_MS=12 bash scripts/figures-run.sh
+
+# Containers are capped at 2 CPUs per gatekeeper and 4 for the loadgen, lowered
+# automatically to the host's core count. Override them explicitly if needed:
+GATEKEEPER_CPUS=1 LOADGEN_CPUS=2 bash scripts/figures-run.sh
 ```
 
 The generator's `-rate` flag schedules arrivals independently of request
