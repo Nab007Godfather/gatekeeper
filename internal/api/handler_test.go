@@ -159,3 +159,42 @@ func TestEmptyKeyIsBadRequest(t *testing.T) {
 		t.Fatalf("want 400, got %d", rec.Code)
 	}
 }
+
+// With the breaker open, requests for the dead shard skip Redis entirely but
+// still get the configured failure policy.
+func TestBreakerOpenAppliesFailurePolicy(t *testing.T) {
+	for _, tc := range []struct {
+		fp   config.FailurePolicy
+		want int
+	}{
+		{config.FailOpen, http.StatusOK},
+		{config.FailClosed, http.StatusServiceUnavailable},
+	} {
+		t.Run(string(tc.fp), func(t *testing.T) {
+			mr := miniredis.RunT(t)
+			addr := mr.Addr()
+			rdb := redis.NewClient(&redis.Options{Addr: addr, MaxRetries: -1})
+			t.Cleanup(func() { _ = rdb.Close() })
+			r := ring.New(50)
+			r.Add(addr)
+			sharded := bucket.NewSharded(r, map[string]*bucket.Limiter{addr: bucket.New(rdb)})
+			sharded.Breakers = map[string]*bucket.Breaker{addr: bucket.NewBreaker(addr, 2, time.Minute)}
+			h := (&Handler{
+				Limiter: sharded,
+				Cfg: config.Config{FailurePolicy: tc.fp, DefaultCap: 2, DefaultRefill: 1,
+					RedisTimeout: 200 * time.Millisecond},
+				Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+			}).Routes()
+
+			mr.Close()
+			for i := 0; i < 5; i++ {
+				if rec := doRequest(t, h, `{"key":"u1"}`); rec.Code != tc.want {
+					t.Fatalf("request %d: want %d, got %d %s", i, tc.want, rec.Code, rec.Body)
+				}
+			}
+			if got := sharded.Breakers[addr].State(); got != bucket.BreakerOpen {
+				t.Fatalf("breaker state = %v, want open", got)
+			}
+		})
+	}
+}

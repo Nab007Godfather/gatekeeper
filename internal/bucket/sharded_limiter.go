@@ -15,6 +15,8 @@ type ShardedLimiter struct {
 	Limiters map[string]*Limiter
 	// Cache, when non-nil, answers repeat requests for throttled keys locally.
 	Cache *DenyCache
+	// Breakers holds an optional circuit breaker per shard (keyed like Limiters).
+	Breakers map[string]*Breaker
 }
 
 // NewSharded builds a ShardedLimiter; limiters is keyed by ring node name.
@@ -42,8 +44,14 @@ func (s *ShardedLimiter) Allow(ctx context.Context, key string, p Policy, n int6
 	if !ok {
 		return Result{}, fmt.Errorf("no limiter for shard %s", shard)
 	}
+	b := s.Breakers[shard]
+	if !b.Allow() {
+		metrics.BreakerRejectedTotal.WithLabelValues(shard).Inc()
+		return Result{}, fmt.Errorf("%w: %s", ErrShardUnavailable, shard)
+	}
 	sentAt := s.Cache.Now() // same clock the cache later compares against
 	res, err := l.Allow(ctx, key, p, n)
+	b.Record(err)
 	if err != nil {
 		if !errors.Is(err, ErrInvalidRequest) {
 			metrics.RedisErrorsByShard.WithLabelValues(shard).Inc()

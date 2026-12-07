@@ -30,6 +30,12 @@ type Config struct {
 	DefaultRefill float64
 	// DenyCacheSize bounds the local deny cache (entries); 0 disables it.
 	DenyCacheSize int
+	// BreakerThreshold is the consecutive shard failures that open a shard's
+	// circuit breaker; 0 disables breakers.
+	BreakerThreshold int
+	// BreakerCooldown is how long an open breaker fails calls fast before
+	// letting one probe through.
+	BreakerCooldown time.Duration
 	// RedisTimeout bounds each limiter call; on expiry the failure policy applies.
 	RedisTimeout time.Duration
 	ReadTimeout  time.Duration
@@ -41,16 +47,18 @@ type Config struct {
 func FromEnv() (Config, error) {
 	var errs []error
 	c := Config{
-		HTTPAddr:      getenv("HTTP_ADDR", ":8080"),
-		PprofAddr:     pprofAddr(),
-		RedisAddrs:    splitComma(getenv("REDIS_ADDRS", "localhost:6379")),
-		FailurePolicy: FailurePolicy(strings.ToLower(getenv("FAILURE_POLICY", "open"))),
-		DefaultCap:    getenvInt("DEFAULT_CAPACITY", 100, &errs),
-		DefaultRefill: getenvFloat("DEFAULT_REFILL_PER_SEC", 0.0001, &errs),
-		DenyCacheSize: int(getenvInt("DENY_CACHE_SIZE", 65536, &errs)),
-		RedisTimeout:  getenvDuration("REDIS_TIMEOUT", 100*time.Millisecond, &errs),
-		ReadTimeout:   5 * time.Second,
-		WriteTimeout:  10 * time.Second,
+		HTTPAddr:         getenv("HTTP_ADDR", ":8080"),
+		PprofAddr:        pprofAddr(),
+		RedisAddrs:       splitComma(getenv("REDIS_ADDRS", "localhost:6379")),
+		FailurePolicy:    FailurePolicy(strings.ToLower(getenv("FAILURE_POLICY", "open"))),
+		DefaultCap:       getenvInt("DEFAULT_CAPACITY", 100, &errs),
+		DefaultRefill:    getenvFloat("DEFAULT_REFILL_PER_SEC", 0.0001, &errs),
+		DenyCacheSize:    int(getenvInt("DENY_CACHE_SIZE", 65536, &errs)),
+		RedisTimeout:     getenvDuration("REDIS_TIMEOUT", 100*time.Millisecond, &errs),
+		BreakerThreshold: int(getenvInt("BREAKER_THRESHOLD", 5, &errs)),
+		BreakerCooldown:  getenvDuration("BREAKER_COOLDOWN", 2*time.Second, &errs),
+		ReadTimeout:      5 * time.Second,
+		WriteTimeout:     10 * time.Second,
 	}
 	if err := errors.Join(errs...); err != nil {
 		return Config{}, err
@@ -79,6 +87,12 @@ func FromEnv() (Config, error) {
 	}
 	if c.DenyCacheSize < 0 {
 		return Config{}, fmt.Errorf("DENY_CACHE_SIZE must be >= 0, got %d", c.DenyCacheSize)
+	}
+	if c.BreakerThreshold < 0 {
+		return Config{}, fmt.Errorf("BREAKER_THRESHOLD must be >= 0, got %d", c.BreakerThreshold)
+	}
+	if c.BreakerThreshold > 0 && c.BreakerCooldown <= 0 {
+		return Config{}, fmt.Errorf("BREAKER_COOLDOWN must be > 0, got %s", c.BreakerCooldown)
 	}
 	if c.RedisTimeout < 0 {
 		return Config{}, fmt.Errorf("REDIS_TIMEOUT must be >= 0, got %s", c.RedisTimeout)

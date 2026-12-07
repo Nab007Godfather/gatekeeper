@@ -34,6 +34,7 @@ graph TB
 | Clock | **Redis `TIME`** inside the script | Removes cross-node clock skew from the correctness argument |
 | Sharding | **Consistent hash ring**, 200 vnodes/node | Adding a node moves ~1/N keys; ring is deterministic across app instances |
 | Failure mode | **fail-open** (default), configurable to fail-closed | Over-serving is usually better than blocking all traffic; metric `gatekeeper_failopen_total` tracks it |
+| Shard failures | **Per-shard circuit breaker** (5 consecutive failures, 2 s cooldown, single half-open probe) | Without it, every request for a dead shard waits out the full Redis timeout. Once open, the shard's keys get the failure policy immediately while the other shards are unaffected; exported as `gatekeeper_breaker_state`, `_opened_total` and `_rejected_total` |
 | Key expiry | `PX` = exact time until the bucket is full | An expired key and a full bucket are the same state, so expiry is lossless and keys live no longer than they carry information |
 | Deny cache | Per-node cache of recent denials (`DENY_CACHE_SIZE`, default 65,536) | Repeat requests from a throttled key are rejected without a Redis round trip. An entry lives until `sent_at + retry_after`, which can never outlast the real wait, so it never denies a request Redis would allow |
 
@@ -162,6 +163,26 @@ non-zero unless exactly 100 are allowed. Passed in the run above (100 allowed,
 allowed 199,994 requests in total across warm-up and all runs: their combined
 capacity of 2,000 x 100 plus a few refilled tokens, with no over-admission.
 
+### Shard failover (circuit breaker)
+
+`scripts/verify-failover.sh` sends 300 requests with distinct keys, stops one
+Redis shard, sends 300 more, restarts the shard and sends 300 more (fail-open
+policy). It fails unless every request returns 200, every gatekeeper opens its
+breaker for the dead shard and fails calls fast, and every breaker closes
+again after the shard is back. Native run on the laptop (2026-12-07):
+
+| Phase (300 sequential requests over 3 nodes) | Breaker off | Breaker on |
+|---|---|---|
+| All shards up | 3.2 s | 3.0 s |
+| One of 3 shards down | 11.6 s (**+8.4 s**) | 4.9 s (**+1.9 s**) |
+| Breakers after recovery | - | closed on all 3 nodes |
+
+With the breaker off, each of the ~100 requests for the dead shard waits for
+the 100 ms Redis deadline. With it on, only the first 5 per node do; the
+rest (20-30 per node) were failed fast (`gatekeeper_breaker_rejected_total`), so the
+extra delay drops by 77% in this short test and approaches 100% the longer the
+outage lasts.
+
 ## Run locally
 
 ```bash
@@ -178,6 +199,13 @@ go build ./...
 go test -race ./...
 go test -race -tags=integration ./...   # needs Redis on :6379
 ```
+
+CI (`.github/workflows/ci.yml`) runs on every push to `main`, on pull
+requests and on demand: golangci-lint; `go vet` and race tests (unit and
+integration, with a Redis service container); a Docker image build; and an
+**end-to-end job** that starts the full Compose stack (3 Redis, 3 gatekeepers,
+Prometheus) and runs `verify-correctness.sh` and `verify-failover.sh` against
+it.
 
 ## Load testing
 
@@ -225,26 +253,72 @@ reports server-side percentiles alongside the client-side ones.
 | `DEFAULT_REFILL_PER_SEC` | `0.0001` | Refill rate |
 | `DENY_CACHE_SIZE` | `65536` | Max cached denials per node; `0` disables the cache |
 | `REDIS_TIMEOUT` | `100ms` | Per-request limiter deadline; on expiry the failure policy applies |
+| `BREAKER_THRESHOLD` | `5` | Consecutive failures (errors or timeouts) that open a shard's circuit breaker; `0` disables breakers |
+| `BREAKER_COOLDOWN` | `2s` | How long an open breaker fails calls fast before one probe call is let through |
 | `PPROF_ADDR` | `localhost:6060` | pprof listen address; set empty to disable |
 
 ## Profiling
 
-The Redis client pool is configured with `PoolSize=100` and
-`MinIdleConns=10`. This is a candidate tuning change, not a measured
-optimization: a reproducible profile and before/after figures are still needed.
-With Gatekeeper running natively, capture a 30-second CPU profile using:
+CPU and allocation profiles of one gatekeeper node under the standard load
+(3 Redis + 3 gatekeepers on WSL2, 2,000 virtual clients, 5,000 req/s total,
+~1,667 req/s on the profiled node, 20 s profile). Raw profiles and the full
+`pprof -top` output: `results/2026-12-07T20-10-profile/`.
+
+| Where CPU goes (unique keys, every request reaches Redis) | Share of CPU |
+|---|---|
+| Socket syscalls, all callers (HTTP and Redis reads/writes) | 33% flat |
+| Redis call (`EVALSHA`), almost all of it the socket write | 28% cumulative |
+| HTTP response write and flush | 18% cumulative |
+| Goroutine wake-ups (`futex`, scheduler) | 16% flat |
+| JSON decode + encode | 11% cumulative |
+| HTTP request read | 7% cumulative |
+| Per-request deadline (`context.WithTimeout`) | 1.8% |
+| Prometheus label lookups | 1.3% |
+| Hash ring lookup | 0.8% |
+| GCRA reply parsing, deny cache, breaker | < 0.5% each |
+
+- **The limiter logic itself is negligible.** The cost is I/O: one HTTP round
+  trip in and one Redis round trip out per request, each a pair of syscalls.
+- **The deny cache cuts CPU by 39%** on a throttled key (14.7 s -> 9.0 s of
+  CPU per 20 s), because `ShardedLimiter.Allow` drops from 4.67 s to 0.12 s.
+- **Allocations** come mostly from `net/http` request parsing (~60% of bytes)
+  and the per-request deadline context and timer (~16%); go-redis is ~10%.
+
+Re-run with `PPROF_ADDR=localhost:6060` and, under load:
 
 ```bash
-go tool pprof -seconds=30 http://localhost:6060/debug/pprof/profile
+go tool pprof -top -cum http://localhost:6060/debug/pprof/profile?seconds=20
 ```
-
-| Metric | Before | After |
-|---|---|---|
-| p99 hot-key | pending profile run | pending profile run |
-| Throughput | pending profile run | pending profile run |
 
 ## Limitations
 
-- A single Redis failure loses bucket state for that shard; default policy is fail-open.
-- Ring rebalancing is not online — adding a shard requires a rolling restart.
-- No persistence: buckets reset if Redis restarts.
+- A Redis shard failure loses that shard's bucket state. While it is down, its
+  keys get the failure policy (fail-open by default); the circuit breaker only
+  makes that fast, it does not fail over.
+- Ring membership is static: adding a shard requires a rolling restart.
+- No persistence: buckets reset (to full) if Redis restarts.
+- Every gatekeeper uses the same policy (`DEFAULT_CAPACITY` /
+  `DEFAULT_REFILL_PER_SEC`) for every key.
+
+## Further improvements
+
+1. **Redis high availability**: a replica per shard with Sentinel, or Redis
+   Cluster, so a dead primary fails over instead of falling back to the
+   failure policy.
+2. **Runtime ring changes**: reload the shard list from config or service
+   discovery instead of restarting. Moving keys is safe without migration
+   because a missing key is a full bucket; the cost is at most one extra
+   burst per moved key.
+3. **Per-key or per-tier policies**, e.g. by route or API key, looked up from
+   config or Redis instead of one global policy.
+4. **Batch or gRPC endpoint**: JSON over HTTP/1.1 accounts for most of the
+   non-Redis CPU (see Profiling) and adds ~0.5-1 ms of client latency. A
+   binary protocol, or checking several keys per call, removes most of it.
+5. **Redis auto-pipelining**: the profile shows each Redis call is its own
+   socket write. A client that coalesces concurrent commands per connection
+   (e.g. rueidis) would cut syscalls on the allowed path.
+6. **Token leasing for hot allowed keys**: a node reserves a few tokens at
+   once and hands them out locally, removing Redis calls on the allowed path
+   at the cost of exactness (opt-in).
+7. **Grafana dashboard and alerts** in the compose stack: deny rate, fail-open
+   rate, breaker state, p99 and per-shard errors.
