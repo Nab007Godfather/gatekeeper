@@ -1,0 +1,76 @@
+=== GATEKEEPER native benchmark (cs-perf-A) ===
+Date:      2026-12-07T19:20:30Z
+Host:      Linux 6.8.0-1070-azure, 4 cores, 15Gi RAM
+Redis:     v=7.4.2 x3 (no persistence)
+Go:        go1.27.3
+Gatekeeper source: ../gk-main
+Procs:     GOMAXPROCS gatekeeper=2 loadgen=4
+Policy:    capacity=100 refill=10/s, fail-closed
+Phases:    perf
+
+### Warm-up (10s)
+result mode=unique clients=2000 rate_rps=5000.00 offered=50000 attempted=50000 dropped=0 completed=50000 errors=0 throughput_rps=5000.00 p50_ms=0.808 p90_ms=2.014 p99_ms=12.000 p999_ms=35.946 server_p50_ms=0.287 server_p99_ms=5.210 server_p999_ms=19.265
+
+### Scenario: unique (2000 clients, 5000 req/s)
+--- Run 1/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.001s
+allowed=150000 limited=0 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+window_s=30.0001
+client-side: p50=786.198µs p90=1.865025ms p99=5.208623ms p99.9=12.920196ms
+server-side: p50=0.279ms p90=0.759ms p99=2.734ms p99.9=6.044ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=0.786 p90_ms=1.865 p99_ms=5.209 p999_ms=12.920 server_p50_ms=0.279 server_p99_ms=2.734 server_p999_ms=6.044
+--- Run 2/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.001s
+allowed=150000 limited=0 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+window_s=29.9997
+client-side: p50=778.915µs p90=1.810259ms p99=4.829395ms p99.9=10.077744ms
+server-side: p50=0.279ms p90=0.752ms p99=2.613ms p99.9=5.920ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=0.779 p90_ms=1.810 p99_ms=4.829 p999_ms=10.078 server_p50_ms=0.279 server_p99_ms=2.613 server_p999_ms=5.920
+--- Run 3/3 ---
+mode=unique workers=50 clients=2000 duration=30s elapsed=30.001s
+allowed=150000 limited=0 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+window_s=30.0000
+client-side: p50=771.764µs p90=1.833039ms p99=5.029321ms p99.9=13.024117ms
+server-side: p50=0.277ms p90=0.750ms p99=2.729ms p99.9=5.976ms
+result mode=unique clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=0.772 p90_ms=1.833 p99_ms=5.029 p999_ms=13.024 server_p50_ms=0.277 server_p99_ms=2.729 server_p999_ms=5.976
+
+### Scenario: hot (2000 clients, 5000 req/s)
+--- Run 1/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.001s
+allowed=399 limited=149601 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+window_s=30.0002
+client-side: p50=812.803µs p90=1.848554ms p99=4.438111ms p99.9=10.561771ms
+server-side: p50=0.312ms p90=0.784ms p99=2.761ms p99.9=6.122ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=0.813 p90_ms=1.849 p99_ms=4.438 p999_ms=10.562 server_p50_ms=0.312 server_p99_ms=2.761 server_p999_ms=6.122
+--- Run 2/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.001s
+allowed=301 limited=149699 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+window_s=30.0000
+client-side: p50=803.517µs p90=1.873178ms p99=6.041526ms p99.9=44.884701ms
+server-side: p50=0.312ms p90=0.789ms p99=3.301ms p99.9=28.548ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=0.804 p90_ms=1.873 p99_ms=6.042 p999_ms=44.885 server_p50_ms=0.312 server_p99_ms=3.301 server_p999_ms=28.548
+--- Run 3/3 ---
+mode=hot workers=50 clients=2000 duration=30s elapsed=30.001s
+allowed=301 limited=149699 errors=0 offered=150000 attempted=150000 dropped=0
+throughput=5000.00 req/s
+window_s=30.0001
+client-side: p50=796.02µs p90=1.849884ms p99=5.22513ms p99.9=10.563414ms
+server-side: p50=0.309ms p90=0.776ms p99=2.913ms p99.9=6.144ms
+result mode=hot clients=2000 rate_rps=5000.00 offered=150000 attempted=150000 dropped=0 completed=150000 errors=0 throughput_rps=5000.00 p50_ms=0.796 p90_ms=1.850 p99_ms=5.225 p999_ms=10.563 server_p50_ms=0.309 server_p99_ms=2.913 server_p999_ms=6.144
+
+### Redis commands executed during warm-up + perf (all shards)
+cmdstat_evalsha 950000
+cmdstat_hmget 950000
+cmdstat_hset 950000
+cmdstat_pexpire 950000
+cmdstat_time 950000
+### Deny-cache hits (per node)
+n/a (not in this build)
+n/a (not in this build)
+n/a (not in this build)
+

@@ -1,0 +1,27 @@
+=== GATEKEEPER native benchmark (cs-B) ===
+Date:      2026-12-07T19:18:09Z
+Host:      Linux 6.8.0-1070-azure, 4 cores, 15Gi RAM
+Redis:     v=7.4.2 x3 (no persistence)
+Go:        go1.27.3
+Gatekeeper source: /workspaces/gatekeeper
+Procs:     GOMAXPROCS gatekeeper=2 loadgen=4
+Policy:    capacity=100 refill=0.0001/s, fail-closed
+Phases:    correctness memory
+
+### Correctness (2000 requests over 3 nodes)
+Correctness check
+  targets:    http://127.0.0.1:8081 http://127.0.0.1:8082 http://127.0.0.1:8083
+  key:        correctness-1796671089-103356
+  capacity:   100
+  concurrent: 2000 (parallel=100)
+  allowed:    100
+  limited:    1900
+  errors:     0
+  responses:  2000
+PASS
+
+### Memory: 50000 fresh keys
+result mode=fresh clients=500 rate_rps=5000.00 offered=50000 attempted=50000 dropped=0 completed=50000 errors=0 throughput_rps=5000.00 p50_ms=0.752 p90_ms=1.774 p99_ms=4.549 p999_ms=9.916 server_p50_ms=0.268 server_p99_ms=2.588 server_p999_ms=5.890
+keys=50000 used_memory_delta=6936256 bytes_per_key=138
+sample key 'fresh-465-84': encoding=int memory_usage=56
+
