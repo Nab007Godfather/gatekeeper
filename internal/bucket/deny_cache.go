@@ -16,8 +16,8 @@ const denyShards = 64
 // is cached until sentAt + retryAfter, where:
 //   - sentAt is read before the Redis call, so it is no later than the moment
 //     Redis evaluated the bucket;
-//   - retryAfter is truncated to whole microseconds by the script, so it is
-//     no longer than the real wait.
+//   - retryAfter is the script's wait in nanoseconds, truncated to an integer
+//     when Redis converts the Lua number, so it is no longer than the real wait.
 //
 // Hence the entry expires no later than the moment n tokens could exist.
 // Tokens taken by other nodes in the meantime only push that moment later, so

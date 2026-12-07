@@ -119,6 +119,40 @@ excluded from the ranges above and kept in `results/` (`*-B`, `*-B2`).
 Accuracy is checked against the real first-send..last-response window
 (`window_s` from the load generator), because host stalls stretch runs.
 
+### Reproduced on a 4-core cloud VM (2026-12-07)
+
+Same A/B, rerun on a 4-vCPU / 15 GiB GitHub Codespace (Linux 6.8 on Azure,
+Redis 7.4.2, Go 1.27.3). As before, Redis, the gatekeepers and the load
+generator all share one machine. Results: `results/2026-12-07T19-*-cs-*`.
+
+| Metric | Old | New | Change |
+|---|---|---|---|
+| Correctness (2,000 concurrent requests, capacity 100) | 100 allowed | 100 allowed | exact in both |
+| Accuracy (hot key, 50 tok/s, 20 s, ideal max 1,100) | 1,099 | 1,099 | exact in both |
+| Redis memory per bucket (`used_memory` delta, 50k keys) | 232 B | **138 B** | **-41%** |
+| `MEMORY USAGE` of one bucket key | 88 B (listpack hash) | 56 B (int) | -36% |
+| Unique keys, 5,000 req/s: client p99 / server p99 | 5.03 / 2.73 ms | 4.86 / 2.66 ms | unchanged |
+| Hot key, 5,000 req/s: server p50 / p99 | 0.31 / 2.91 ms | **0.051 / 0.35 ms** | **6x / 8x faster** |
+| Hot key, 5,000 req/s: client p99 / p99.9 | 5.23 / 10.6-44.9 ms | **2.38 / 5.1-6.4 ms** | 2.2x faster |
+| Redis script calls (950k requests) | 950,000 | **506,903** | **-47%** |
+| Redis write commands | 1.9M (HSET + PEXPIRE) | **501,001** (SET) | **-74%** |
+| Errors / drops (perf phase, 950k requests) | 0 / 0 | 0 / 0 | - |
+
+Medians of 3 x 30 s runs with 2,000 virtual clients and refill 10 tok/s. The
+deny cache answered 443,097 requests, exactly the 950,000 - 506,903 that never
+reached Redis. Both builds allowed the same 399 / 301 / 301 hot-key requests,
+so the cache never changed a decision.
+
+**Docker Compose sweep on the same VM** (`results/2026-12-07T18-42-25-46171`,
+3 Redis + 3 gatekeeper containers, refill 5 tok/s so unique keys are always
+allowed): 2,000 clients, 1,000-6,000 req/s, **0 errors and 0 drops at every
+rate**. Unique keys (every request hits Redis): client p99 1.8 ms at 1k,
+3.2 ms at 4k, 6.3 ms at 5k, 9.5 ms at 6k. Hot key: client p99 2.2 ms /
+server p99 0.30 ms at 5k. The hot key allowed 199 requests in the first run
+and 103-104 in later ones (5 tok/s x (20 s + ~0.6 s between runs)), with no
+over-admission. Above 4k req/s, unique-key latency is limited by 8
+containers sharing 4 cores.
+
 ### Correctness
 
 `scripts/verify-correctness.sh` — one key, capacity 100, near-zero refill,
