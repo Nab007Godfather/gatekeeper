@@ -41,9 +41,11 @@ services:
       HTTP_ADDR: ":8080"
       REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
       FAILURE_POLICY: "open"
+      DEFAULT_CAPACITY: ${DEFAULT_CAPACITY:-100}
+      DEFAULT_REFILL_PER_SEC: ${DEFAULT_REFILL_PER_SEC:-0.0001}
     # A CPU limit makes Go size GOMAXPROCS to it; without one, 3 gatekeepers
     # each schedule across every core and contend with Redis and the loadgen.
-    cpus: 2
+    cpus: ${GATEKEEPER_CPUS:-2}
     ports:
       - "8081:8080"
 
@@ -60,9 +62,11 @@ services:
       HTTP_ADDR: ":8080"
       REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
       FAILURE_POLICY: "open"
+      DEFAULT_CAPACITY: ${DEFAULT_CAPACITY:-100}
+      DEFAULT_REFILL_PER_SEC: ${DEFAULT_REFILL_PER_SEC:-0.0001}
     # A CPU limit makes Go size GOMAXPROCS to it; without one, 3 gatekeepers
     # each schedule across every core and contend with Redis and the loadgen.
-    cpus: 2
+    cpus: ${GATEKEEPER_CPUS:-2}
     ports:
       - "8082:8080"
 
@@ -79,9 +83,11 @@ services:
       HTTP_ADDR: ":8080"
       REDIS_ADDRS: "redis-1:6379,redis-2:6379,redis-3:6379"
       FAILURE_POLICY: "open"
+      DEFAULT_CAPACITY: ${DEFAULT_CAPACITY:-100}
+      DEFAULT_REFILL_PER_SEC: ${DEFAULT_REFILL_PER_SEC:-0.0001}
     # A CPU limit makes Go size GOMAXPROCS to it; without one, 3 gatekeepers
     # each schedule across every core and contend with Redis and the loadgen.
-    cpus: 2
+    cpus: ${GATEKEEPER_CPUS:-2}
     ports:
       - "8083:8080"
 
@@ -102,7 +108,7 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.loadgen
-    cpus: 4
+    cpus: ${LOADGEN_CPUS:-4}
     entrypoint: ["/loadgen"]
     command:
       - "-targets=http://gatekeeper-1:8080,http://gatekeeper-2:8080,http://gatekeeper-3:8080"
